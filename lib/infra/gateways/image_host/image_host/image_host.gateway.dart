@@ -14,6 +14,12 @@ abstract class ImageHostGateway {
   /// Hébergeur couvert par cette implémentation.
   ImageHostKind get kind;
 
+  /// Indique si l'hébergeur est utilisable dans ce build.
+  ///
+  /// Un hébergeur peut demander un identifiant d'app fourni à la compilation : sans lui, l'app le propose grisé au
+  /// lieu d'échouer à la connexion.
+  bool isAvailable();
+
   /// Ouvre la page de connexion de l'hébergeur et retourne le compte auquel l'utilisateur a donné accès.
   ///
   /// La page est celle de l'hébergeur : l'app ne voit jamais le mot de passe. L'utilisateur sans compte peut le créer

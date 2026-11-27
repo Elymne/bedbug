@@ -25,6 +25,19 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Retour dans l'app après la connexion chez un hébergeur d'images (flutter_web_auth_2). Le schéma doit
+             rester identique à `imageHostCallbackScheme` dans image_host.config.dart. -->
+        <activity
+            android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter android:label="flutter_web_auth_2">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="fr.bedbug"/>
+            </intent-filter>
+        </activity>
         <!-- Échange de contenus en arrière-plan : voir documentations/exchange/01-android.md. -->
         <service
             android:name=".exchange.ExchangeService"
