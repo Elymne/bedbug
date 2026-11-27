@@ -48,6 +48,7 @@ void configureSqlite(CommonDatabase database) {
     'content/viewed_content/viewed_content.table.drift',
     'error_log/error_log/error_log.table.drift',
     'exchange/exchange_log/exchange_log.table.drift',
+    'image_host/uploaded_image/uploaded_image.table.drift',
     'settings/user_settings/user_settings.table.drift',
     'signature/signature/signature.table.drift',
   },
@@ -61,15 +62,25 @@ class AppDatabase extends _$AppDatabase {
   /// Version du schéma : à incrémenter, avec une étape de migration, à chaque changement d'un fichier `.table.drift`.
   @override
   int get schemaVersion {
-    return 1;
+    return 2;
   }
 
-  /// Crée toutes les tables et tous les index au premier lancement.
+  /// Crée toutes les tables et tous les index au premier lancement, puis applique chaque étape de migration à une
+  /// base plus ancienne.
+  ///
+  /// Étapes :
+  /// - 2 : table `uploaded_images`, les images envoyées chez un hébergeur.
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
       onCreate: (migrator) async {
         await migrator.createAll();
+      },
+      onUpgrade: (migrator, from, to) async {
+        if (from < 2) {
+          await migrator.createTable(uploadedImages);
+          await migrator.createIndex(uploadedImagesContentId);
+        }
       },
     );
   }

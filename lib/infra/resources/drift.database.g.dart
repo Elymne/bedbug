@@ -887,6 +887,402 @@ class UserSettingsStoreCompanion extends UpdateCompanion<UserSettingsRow> {
   }
 }
 
+class UploadedImages extends Table with TableInfo<UploadedImages, UploadedImageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  UploadedImages(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  ).withConverter<DateTime>(UploadedImages.$convertercreatedAt);
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  ).withConverter<DateTime>(UploadedImages.$converterupdatedAt);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  late final GeneratedColumn<int> kind = GeneratedColumn<int>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _deleteHandleMeta = const VerificationMeta('deleteHandle');
+  late final GeneratedColumn<String> deleteHandle = GeneratedColumn<String>(
+    'delete_handle',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _contentIdMeta = const VerificationMeta('contentId');
+  late final GeneratedColumn<String> contentId = GeneratedColumn<String>(
+    'content_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, createdAt, updatedAt, kind, url, deleteHandle, contentId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'uploaded_images';
+  @override
+  VerificationContext validateIntegrity(Insertable<UploadedImageRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(_kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(_urlMeta, url.isAcceptableOrUnknown(data['url']!, _urlMeta));
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('delete_handle')) {
+      context.handle(_deleteHandleMeta, deleteHandle.isAcceptableOrUnknown(data['delete_handle']!, _deleteHandleMeta));
+    } else if (isInserting) {
+      context.missing(_deleteHandleMeta);
+    }
+    if (data.containsKey('content_id')) {
+      context.handle(_contentIdMeta, contentId.isAcceptableOrUnknown(data['content_id']!, _contentIdMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UploadedImageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UploadedImageRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      createdAt: UploadedImages.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
+      ),
+      updatedAt: UploadedImages.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
+      ),
+      kind: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}kind'])!,
+      url: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}url'])!,
+      deleteHandle: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}delete_handle'])!,
+      contentId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}content_id']),
+    );
+  }
+
+  @override
+  UploadedImages createAlias(String alias) {
+    return UploadedImages(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt = const MillisDateTimeConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt = const MillisDateTimeConverter();
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class UploadedImageRow extends DataClass implements Insertable<UploadedImageRow> {
+  final String id;
+
+  /// Date de l'envoi chez l'hébergeur.
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final int kind;
+  final String url;
+
+  /// Secret : permet de supprimer l'image chez l'hébergeur. Ne quitte jamais l'appareil.
+  final String deleteHandle;
+
+  /// Contenu publié avec l'image ; nul tant que le contenu n'est pas publié.
+  final String? contentId;
+  const UploadedImageRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.kind,
+    required this.url,
+    required this.deleteHandle,
+    this.contentId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(UploadedImages.$convertercreatedAt.toSql(createdAt));
+    }
+    {
+      map['updated_at'] = Variable<int>(UploadedImages.$converterupdatedAt.toSql(updatedAt));
+    }
+    map['kind'] = Variable<int>(kind);
+    map['url'] = Variable<String>(url);
+    map['delete_handle'] = Variable<String>(deleteHandle);
+    if (!nullToAbsent || contentId != null) {
+      map['content_id'] = Variable<String>(contentId);
+    }
+    return map;
+  }
+
+  UploadedImagesCompanion toCompanion(bool nullToAbsent) {
+    return UploadedImagesCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      kind: Value(kind),
+      url: Value(url),
+      deleteHandle: Value(deleteHandle),
+      contentId: contentId == null && nullToAbsent ? const Value.absent() : Value(contentId),
+    );
+  }
+
+  factory UploadedImageRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UploadedImageRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+      updatedAt: serializer.fromJson<DateTime>(json['updated_at']),
+      kind: serializer.fromJson<int>(json['kind']),
+      url: serializer.fromJson<String>(json['url']),
+      deleteHandle: serializer.fromJson<String>(json['delete_handle']),
+      contentId: serializer.fromJson<String?>(json['content_id']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+      'updated_at': serializer.toJson<DateTime>(updatedAt),
+      'kind': serializer.toJson<int>(kind),
+      'url': serializer.toJson<String>(url),
+      'delete_handle': serializer.toJson<String>(deleteHandle),
+      'content_id': serializer.toJson<String?>(contentId),
+    };
+  }
+
+  UploadedImageRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    int? kind,
+    String? url,
+    String? deleteHandle,
+    Value<String?> contentId = const Value.absent(),
+  }) => UploadedImageRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    kind: kind ?? this.kind,
+    url: url ?? this.url,
+    deleteHandle: deleteHandle ?? this.deleteHandle,
+    contentId: contentId.present ? contentId.value : this.contentId,
+  );
+  UploadedImageRow copyWithCompanion(UploadedImagesCompanion data) {
+    return UploadedImageRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      url: data.url.present ? data.url.value : this.url,
+      deleteHandle: data.deleteHandle.present ? data.deleteHandle.value : this.deleteHandle,
+      contentId: data.contentId.present ? data.contentId.value : this.contentId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UploadedImageRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('kind: $kind, ')
+          ..write('url: $url, ')
+          ..write('deleteHandle: $deleteHandle, ')
+          ..write('contentId: $contentId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, createdAt, updatedAt, kind, url, deleteHandle, contentId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UploadedImageRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.kind == this.kind &&
+          other.url == this.url &&
+          other.deleteHandle == this.deleteHandle &&
+          other.contentId == this.contentId);
+}
+
+class UploadedImagesCompanion extends UpdateCompanion<UploadedImageRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> kind;
+  final Value<String> url;
+  final Value<String> deleteHandle;
+  final Value<String?> contentId;
+  final Value<int> rowid;
+  const UploadedImagesCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.url = const Value.absent(),
+    this.deleteHandle = const Value.absent(),
+    this.contentId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UploadedImagesCompanion.insert({
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required int kind,
+    required String url,
+    required String deleteHandle,
+    this.contentId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       kind = Value(kind),
+       url = Value(url),
+       deleteHandle = Value(deleteHandle);
+  static Insertable<UploadedImageRow> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? kind,
+    Expression<String>? url,
+    Expression<String>? deleteHandle,
+    Expression<String>? contentId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (kind != null) 'kind': kind,
+      if (url != null) 'url': url,
+      if (deleteHandle != null) 'delete_handle': deleteHandle,
+      if (contentId != null) 'content_id': contentId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UploadedImagesCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? kind,
+    Value<String>? url,
+    Value<String>? deleteHandle,
+    Value<String?>? contentId,
+    Value<int>? rowid,
+  }) {
+    return UploadedImagesCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      kind: kind ?? this.kind,
+      url: url ?? this.url,
+      deleteHandle: deleteHandle ?? this.deleteHandle,
+      contentId: contentId ?? this.contentId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(UploadedImages.$convertercreatedAt.toSql(createdAt.value));
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(UploadedImages.$converterupdatedAt.toSql(updatedAt.value));
+    }
+    if (kind.present) {
+      map['kind'] = Variable<int>(kind.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (deleteHandle.present) {
+      map['delete_handle'] = Variable<String>(deleteHandle.value);
+    }
+    if (contentId.present) {
+      map['content_id'] = Variable<String>(contentId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UploadedImagesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('kind: $kind, ')
+          ..write('url: $url, ')
+          ..write('deleteHandle: $deleteHandle, ')
+          ..write('contentId: $contentId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class ExchangeLogs extends Table with TableInfo<ExchangeLogs, ExchangeLogRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -5208,6 +5604,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE INDEX signatures_pseudo ON signatures (pseudo COLLATE NOCASE)',
   );
   late final UserSettingsStore userSettingsStore = UserSettingsStore(this);
+  late final UploadedImages uploadedImages = UploadedImages(this);
+  late final Index uploadedImagesContentId = Index(
+    'uploaded_images_content_id',
+    'CREATE INDEX uploaded_images_content_id ON uploaded_images (content_id)',
+  );
   late final ExchangeLogs exchangeLogs = ExchangeLogs(this);
   late final Index exchangeLogsCreatedAt = Index(
     'exchange_logs_created_at',
@@ -5266,6 +5667,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     signatures,
     signaturesPseudo,
     userSettingsStore,
+    uploadedImages,
+    uploadedImagesContentId,
     exchangeLogs,
     exchangeLogsCreatedAt,
     errorLogs,
@@ -5717,6 +6120,199 @@ typedef $UserSettingsStoreProcessedTableManager =
       $UserSettingsStoreUpdateCompanionBuilder,
       (UserSettingsRow, BaseReferences<_$AppDatabase, UserSettingsStore, UserSettingsRow>),
       UserSettingsRow,
+      PrefetchHooks Function()
+    >;
+typedef $UploadedImagesCreateCompanionBuilder = UploadedImagesCompanion Function({
+  required String id,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  required int kind,
+  required String url,
+  required String deleteHandle,
+  Value<String?> contentId,
+  Value<int> rowid,
+});
+typedef $UploadedImagesUpdateCompanionBuilder = UploadedImagesCompanion Function({
+  Value<String> id,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> kind,
+  Value<String> url,
+  Value<String> deleteHandle,
+  Value<String?> contentId,
+  Value<int> rowid,
+});
+
+class $UploadedImagesFilterComposer extends Composer<_$AppDatabase, UploadedImages> {
+  $UploadedImagesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get kind => $composableBuilder(column: $table.kind, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get url => $composableBuilder(column: $table.url, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get deleteHandle =>
+      $composableBuilder(column: $table.deleteHandle, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get contentId =>
+      $composableBuilder(column: $table.contentId, builder: (column) => ColumnFilters(column));
+}
+
+class $UploadedImagesOrderingComposer extends Composer<_$AppDatabase, UploadedImages> {
+  $UploadedImagesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get deleteHandle =>
+      $composableBuilder(column: $table.deleteHandle, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get contentId =>
+      $composableBuilder(column: $table.contentId, builder: (column) => ColumnOrderings(column));
+}
+
+class $UploadedImagesAnnotationComposer extends Composer<_$AppDatabase, UploadedImages> {
+  $UploadedImagesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get kind => $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get url => $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get deleteHandle =>
+      $composableBuilder(column: $table.deleteHandle, builder: (column) => column);
+
+  GeneratedColumn<String> get contentId => $composableBuilder(column: $table.contentId, builder: (column) => column);
+}
+
+class $UploadedImagesTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          UploadedImages,
+          UploadedImageRow,
+          $UploadedImagesFilterComposer,
+          $UploadedImagesOrderingComposer,
+          $UploadedImagesAnnotationComposer,
+          $UploadedImagesCreateCompanionBuilder,
+          $UploadedImagesUpdateCompanionBuilder,
+          (UploadedImageRow, BaseReferences<_$AppDatabase, UploadedImages, UploadedImageRow>),
+          UploadedImageRow,
+          PrefetchHooks Function()
+        > {
+  $UploadedImagesTableManager(_$AppDatabase db, UploadedImages table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $UploadedImagesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $UploadedImagesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $UploadedImagesAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> kind = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> deleteHandle = const Value.absent(),
+                Value<String?> contentId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UploadedImagesCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                kind: kind,
+                url: url,
+                deleteHandle: deleteHandle,
+                contentId: contentId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                required int kind,
+                required String url,
+                required String deleteHandle,
+                Value<String?> contentId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UploadedImagesCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                kind: kind,
+                url: url,
+                deleteHandle: deleteHandle,
+                contentId: contentId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<UploadedImages, UploadedImageRow>(table),
+                  BaseReferences<_$AppDatabase, UploadedImages, UploadedImageRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $UploadedImagesProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      UploadedImages,
+      UploadedImageRow,
+      $UploadedImagesFilterComposer,
+      $UploadedImagesOrderingComposer,
+      $UploadedImagesAnnotationComposer,
+      $UploadedImagesCreateCompanionBuilder,
+      $UploadedImagesUpdateCompanionBuilder,
+      (UploadedImageRow, BaseReferences<_$AppDatabase, UploadedImages, UploadedImageRow>),
+      UploadedImageRow,
       PrefetchHooks Function()
     >;
 typedef $ExchangeLogsCreateCompanionBuilder = ExchangeLogsCompanion Function({
@@ -8208,6 +8804,7 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $SignaturesTableManager get signatures => $SignaturesTableManager(_db, _db.signatures);
   $UserSettingsStoreTableManager get userSettingsStore => $UserSettingsStoreTableManager(_db, _db.userSettingsStore);
+  $UploadedImagesTableManager get uploadedImages => $UploadedImagesTableManager(_db, _db.uploadedImages);
   $ExchangeLogsTableManager get exchangeLogs => $ExchangeLogsTableManager(_db, _db.exchangeLogs);
   $ErrorLogsTableManager get errorLogs => $ErrorLogsTableManager(_db, _db.errorLogs);
   $ContentsTableManager get contents => $ContentsTableManager(_db, _db.contents);
