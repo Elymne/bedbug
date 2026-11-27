@@ -4,6 +4,8 @@ import 'package:bedbug/application/screens/splash/splash.screen.dart';
 import 'package:bedbug/core/domain/either.dart';
 import 'package:bedbug/core/domain/params.dart';
 import 'package:bedbug/infra/resources/signature/signature/signature.entity.dart';
+import 'package:bedbug/logic/usecases/image_host/forget_previous_install_accounts/forget_previous_install_accounts.failure.dart';
+import 'package:bedbug/logic/usecases/image_host/forget_previous_install_accounts/forget_previous_install_accounts.usecase.dart';
 import 'package:bedbug/logic/usecases/signature/get_local_signature/get_local_signature.failure.dart';
 import 'package:bedbug/logic/usecases/signature/get_local_signature/get_local_signature.usecase.dart';
 import 'package:bedbug/logic/usecases/trust/delete_untrusted_contents/delete_untrusted_contents.failure.dart';
@@ -35,6 +37,14 @@ class _FakeDeleteUntrustedContentsUsecase implements DeleteUntrustedContentsUsec
   }
 }
 
+/// Fake [ForgetPreviousInstallAccountsUsecase] : le splash n'a aucun compte d'hébergeur à oublier.
+class _FakeForgetPreviousInstallAccountsUsecase implements ForgetPreviousInstallAccountsUsecase {
+  @override
+  Future<Either<ForgetPreviousInstallAccountsFailure, void>> call(NoParams params) async {
+    return const Right(null);
+  }
+}
+
 /// Monte le splashscreen avec des destinations factices et laisse passer son délai.
 Future<void> pumpSplash(WidgetTester tester, Either<GetLocalSignatureFailure, Signature?> signatureResult) async {
   final router = GoRouter(
@@ -57,6 +67,7 @@ Future<void> pumpSplash(WidgetTester tester, Either<GetLocalSignatureFailure, Si
       overrides: [
         getLocalSignatureUsecaseProvider.overrideWithValue(_FakeGetLocalSignatureUsecase(signatureResult)),
         deleteUntrustedContentsUsecaseProvider.overrideWithValue(_FakeDeleteUntrustedContentsUsecase()),
+        forgetPreviousInstallAccountsUsecaseProvider.overrideWithValue(_FakeForgetPreviousInstallAccountsUsecase()),
       ],
       child: MaterialApp.router(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
