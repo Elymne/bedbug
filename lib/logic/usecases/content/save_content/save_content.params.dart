@@ -7,8 +7,12 @@ class SaveContentParams extends Params {
   /// Crée des [SaveContentParams].
   ///
   /// - [content] : entité à persister.
-  const SaveContentParams({required this.content});
+  /// - [uploadedImageIds] : envois des photos que l'utilisateur publie avec ce contenu, vide sans photo envoyée.
+  const SaveContentParams({required this.content, this.uploadedImageIds = const []});
 
   /// Contenu à persister.
   final Content content;
+
+  /// Envois des photos que l'utilisateur publie avec ce contenu, vide sans photo envoyée depuis l'app.
+  final List<String> uploadedImageIds;
 }

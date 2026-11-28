@@ -22,7 +22,7 @@ abstract class UploadedImageRepository {
   /// - [attachedAt] : date du rattachement.
   Future<void> attachToContent(List<String> ids, String contentId, DateTime attachedAt);
 
-  /// Retourne les envois orphelins, dont l'image doit être supprimée chez son hébergeur.
+  /// Retourne les envois orphelins, dont l'image doit être supprimée chez son hébergeur, les plus anciens d'abord.
   ///
   /// Un envoi est orphelin quand son contenu n'existe plus, quelle que soit la raison de sa suppression, ou quand il
   /// n'a jamais été publié et date d'avant [unpublishedBefore] : l'utilisateur a abandonné la création, ou l'app a été

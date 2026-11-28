@@ -55,7 +55,8 @@ class DriftUploadedImageRepository implements UploadedImageRepository {
     });
   }
 
-  /// Une jointure à gauche sur les contenus : un envoi rattaché dont le contenu ne répond plus est orphelin.
+  /// Une jointure à gauche sur les contenus : un envoi rattaché dont le contenu ne répond plus est orphelin. Les plus
+  /// anciens d'abord : ce sont ceux qui attendent depuis le plus longtemps.
   @override
   Future<List<UploadedImage>> getOrphans(DateTime unpublishedBefore) {
     return guardDrift(_source, () async {
@@ -69,6 +70,7 @@ class DriftUploadedImageRepository implements UploadedImageRepository {
                 (uploadedImages.contentId.isNull() &
                     uploadedImages.createdAt.isSmallerThanValue(unpublishedBefore.millisecondsSinceEpoch)),
           );
+      query.orderBy([OrderingTerm.asc(uploadedImages.createdAt)]);
       final rows = await query.get();
       return [for (final row in rows) UploadedImageDriftMapper.toEntity(row.readTable(uploadedImages))];
     });
