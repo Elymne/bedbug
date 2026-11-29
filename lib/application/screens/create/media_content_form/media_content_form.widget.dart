@@ -1,5 +1,6 @@
 import 'package:bedbug/application/l10n/generated/app_localizations.dart';
 import 'package:bedbug/application/screens/create/create_form/create_form.notifier.dart';
+import 'package:bedbug/application/screens/create/media_upload_button/media_upload_button.widget.dart';
 import 'package:bedbug/application/style/app_colors.dart';
 import 'package:bedbug/application/style/app_icons.dart';
 import 'package:bedbug/application/widgets/fields/app_field_focus_pulse.widget.dart';
@@ -17,9 +18,10 @@ const double _kThumbnailSize = 56;
 
 /// Champs de création d'un contenu média : les adresses des médias, puis le titre et la description.
 ///
-/// Les médias ne sont plus envoyés depuis le téléphone : l'auteur les héberge sur un site reconnu et colle ici leur
-/// adresse. Chaque adresse est vérifiée avant d'être ajoutée, et affichée en vignette comme la verront les autres,
-/// selon ses propres listes de domaines.
+/// Les médias ne transitent jamais entre téléphones : seules leurs adresses circulent. L'auteur colle l'adresse d'un
+/// média hébergé sur un site reconnu, ou envoie une photo de sa galerie depuis son propre compte d'hébergeur
+/// ([MediaUploadButton]). Chaque adresse est vérifiée avant d'être ajoutée, et affichée en vignette comme la verront
+/// les autres, selon ses propres listes de domaines.
 ///
 /// Les contrôles et l'ajout ou le retrait d'une adresse sont portés par le [CreateFormNotifier] : ce widget se contente
 /// de les afficher.
@@ -63,6 +65,7 @@ class MediaContentForm extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const MediaUploadButton(),
                 ReactiveStatusListenableBuilder(
                   formControl: control,
                   builder: (context, control, _) {

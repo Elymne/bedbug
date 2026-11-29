@@ -52,6 +52,22 @@ class ImageHostAccount extends ValueObject {
     return !now.isBefore(expiresAt);
   }
 
+  /// Retourne une copie de ce compte, avec les valeurs données à la place des siennes.
+  ///
+  /// Sert surtout à marquer un compte expiré quand l'hébergeur refuse son jeton avant la date prévue : le compte est
+  /// gardé, pour afficher son pseudo et proposer de se reconnecter, mais n'est plus utilisé.
+  ///
+  /// - [expiresAt] : nouvelle date d'expiration du jeton.
+  ImageHostAccount copyWith({DateTime? expiresAt}) {
+    return ImageHostAccount(
+      kind: kind,
+      accountId: accountId,
+      username: username,
+      accessToken: accessToken,
+      expiresAt: expiresAt ?? this.expiresAt,
+    );
+  }
+
   /// Deux comptes sont égaux quand toutes leurs valeurs le sont.
   ///
   /// - [other] : objet comparé.

@@ -104,7 +104,15 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
         return const Left(UploadImageFailure.unreadableImage);
       }
 
-      final hosted = await gateway.upload(account, prepared.bytes, prepared.format);
+      final HostedImage hosted;
+      try {
+        hosted = await gateway.upload(account, prepared.bytes, prepared.format);
+      } on ImageHostException catch (error) {
+        if (error.reason == ImageHostErrorReason.unauthorized) {
+          await _expire(account);
+        }
+        rethrow;
+      }
       return await _keep(gateway, hosted);
     } on PhotoPickerException catch (error, stackTrace) {
       AppLogger.error('UploadImageUsecase', error, stackTrace);
@@ -132,6 +140,21 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
       AppLogger.error('UploadImageUsecase', error, stackTrace);
       await _errorLogRepository.record(source: 'UploadImageUsecase', error: error, stackTrace: stackTrace);
       return const Left(UploadImageFailure.unknown);
+    }
+  }
+
+  /// Marque [account] comme expiré : l'hébergeur vient de refuser son jeton, avant la date prévue.
+  ///
+  /// Le compte est gardé, pour que les réglages affichent son pseudo et proposent de se reconnecter, mais l'app ne
+  /// s'en sert plus. Si le stockage échoue, l'erreur est seulement journalisée : l'utilisateur doit quand même
+  /// apprendre qu'il faut se reconnecter.
+  ///
+  /// - [account] : compte dont le jeton a été refusé.
+  Future<void> _expire(ImageHostAccount account) async {
+    try {
+      await _accountRepository.save(account.copyWith(expiresAt: DateTime.now()));
+    } catch (error, stackTrace) {
+      AppLogger.error('UploadImageUsecase', error, stackTrace);
     }
   }
 

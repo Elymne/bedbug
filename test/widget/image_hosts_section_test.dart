@@ -7,6 +7,8 @@ import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_
 import 'package:bedbug/logic/usecases/image_host/get_image_hosts/get_image_hosts.failure.dart';
 import 'package:bedbug/logic/usecases/image_host/get_image_hosts/get_image_hosts.result.dart';
 import 'package:bedbug/logic/usecases/image_host/get_image_hosts/get_image_hosts.usecase.dart';
+import 'package:bedbug/logic/usecases/image_host/verify_image_host_accounts/verify_image_host_accounts.failure.dart';
+import 'package:bedbug/logic/usecases/image_host/verify_image_host_accounts/verify_image_host_accounts.usecase.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +29,14 @@ class _FakeGetImageHostsUsecase implements GetImageHostsUsecase {
   }
 }
 
+/// Fake [VerifyImageHostAccountsUsecase] : tous les jetons sont acceptés, aucun appel réseau.
+class _FakeVerifyImageHostAccountsUsecase implements VerifyImageHostAccountsUsecase {
+  @override
+  Future<Either<VerifyImageHostAccountsFailure, int>> call(NoParams params) async {
+    return const Right(0);
+  }
+}
+
 /// Compte Imgur de test.
 final _account = ImageHostAccount(
   kind: ImageHostKind.imgur,
@@ -43,7 +53,10 @@ final _account = ImageHostAccount(
 Future<void> _pump(WidgetTester tester, ImageHostOverview host) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [getImageHostsUsecaseProvider.overrideWithValue(_FakeGetImageHostsUsecase(host))],
+      overrides: [
+        getImageHostsUsecaseProvider.overrideWithValue(_FakeGetImageHostsUsecase(host)),
+        verifyImageHostAccountsUsecaseProvider.overrideWithValue(_FakeVerifyImageHostAccountsUsecase()),
+      ],
       child: const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,

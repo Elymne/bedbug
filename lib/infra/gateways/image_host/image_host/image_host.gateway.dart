@@ -39,6 +39,15 @@ abstract class ImageHostGateway {
   /// - [account] : compte de l'utilisateur chez cet hébergeur.
   Uri accountUrl(ImageHostAccount account);
 
+  /// Vérifie auprès de l'hébergeur qu'il accepte encore le jeton de [account].
+  ///
+  /// Un jeton peut être retiré avant sa date d'expiration, par exemple quand l'utilisateur retire l'accès de l'app
+  /// depuis son compte. Lève une `ImageHostException` : `unauthorized` si le jeton est refusé, `network` ou
+  /// `rateLimited` si l'hébergeur ne peut pas répondre.
+  ///
+  /// - [account] : compte de l'utilisateur chez cet hébergeur.
+  Future<void> verify(ImageHostAccount account);
+
   /// Envoie l'image [bytes] sur le compte [account] et retourne son adresse publique.
   ///
   /// L'image doit déjà être nettoyée (métadonnées retirées, taille réduite) : le gateway l'envoie telle quelle. Lève

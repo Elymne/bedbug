@@ -281,5 +281,14 @@
   "imageHostDisconnectError": "تعذّر تسجيل الخروج.",
   "imageHostNetworkError": "تعذّر الوصول إلى الخدمة. تحقق من اتصالك وأعد المحاولة.",
   "imageHostRateLimitedError": "الخدمة مزدحمة. أعد المحاولة بعد بضع دقائق.",
-  "imageHostConnectError": "فشل الاتصال بالخدمة."
+  "imageHostConnectError": "فشل الاتصال بالخدمة.",
+  "createMediaUploadButton": "رفع صورة",
+  "createMediaUploadNoAccount": "اربط حسابك لدى خدمة استضافة الصور لرفع صورك من الهاتف.",
+  "createMediaUploadConnectLink": "تسجيل الدخول",
+  "createMediaUploadAccessDenied": "لا يملك BedBug إذنًا للوصول إلى صورك. اسمح بذلك من إعدادات الهاتف.",
+  "createMediaUploadUnreadable": "هذا الملف ليس صورة قابلة للقراءة.",
+  "createMediaUploadRejected": "رفضت الخدمة هذه الصورة.",
+  "createMediaUploadReconnect": "انتهت صلاحية اتصالك بالخدمة. سجّل الدخول من جديد لرفع صورك.",
+  "createMediaUploadError": "تعذّر رفع الصورة.",
+  "createMediaUploadReconnectTitle": "انتهت صلاحية الاتصال"
 }

@@ -281,5 +281,14 @@
   "imageHostDisconnectError": "No se pudo desconectar.",
   "imageHostNetworkError": "No se puede contactar con el servicio. Revisa tu conexión e inténtalo de nuevo.",
   "imageHostRateLimitedError": "El servicio está saturado. Inténtalo de nuevo en unos minutos.",
-  "imageHostConnectError": "No se pudo conectar con el servicio."
+  "imageHostConnectError": "No se pudo conectar con el servicio.",
+  "createMediaUploadButton": "Subir una foto",
+  "createMediaUploadNoAccount": "Conecta tu cuenta de alojamiento de imágenes para subir tus fotos desde el teléfono.",
+  "createMediaUploadConnectLink": "Conectarme",
+  "createMediaUploadAccessDenied": "BedBug no tiene acceso a tus fotos. Permítelo en los ajustes del teléfono.",
+  "createMediaUploadUnreadable": "Este archivo no es una foto legible.",
+  "createMediaUploadRejected": "El servicio ha rechazado esta foto.",
+  "createMediaUploadReconnect": "Tu conexión con el servicio ha caducado. Vuelve a conectarte para subir tus fotos.",
+  "createMediaUploadError": "No se ha podido subir la foto.",
+  "createMediaUploadReconnectTitle": "Conexión caducada"
 }

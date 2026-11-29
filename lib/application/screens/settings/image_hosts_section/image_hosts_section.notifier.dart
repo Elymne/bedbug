@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bedbug/application/l10n/app_localizations_provider.dart';
 import 'package:bedbug/core/domain/params.dart';
 import 'package:bedbug/core/notifier/notifier_state.dart';
@@ -10,6 +12,7 @@ import 'package:bedbug/logic/usecases/image_host/disconnect_image_host/disconnec
 import 'package:bedbug/logic/usecases/image_host/get_image_hosts/get_image_hosts.failure.dart';
 import 'package:bedbug/logic/usecases/image_host/get_image_hosts/get_image_hosts.result.dart';
 import 'package:bedbug/logic/usecases/image_host/get_image_hosts/get_image_hosts.usecase.dart';
+import 'package:bedbug/logic/usecases/image_host/verify_image_host_accounts/verify_image_host_accounts.usecase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider du [ImageHostsSectionNotifier].
@@ -19,7 +22,8 @@ final imageHostsSectionNotifierProvider =
 /// Notifier de la page des hébergeurs d'images : les comptes associés, leur connexion et leur déconnexion.
 ///
 /// Après chaque connexion ou déconnexion, les hébergeurs sont relus en entier : la page montre toujours ce qui est
-/// réellement gardé sur l'appareil.
+/// réellement gardé sur l'appareil. À l'ouverture, les comptes sont aussi vérifiés auprès de leur hébergeur, sans
+/// faire attendre la page : un jeton retiré entre-temps fait passer la tuile en « connexion expirée ».
 class ImageHostsSectionNotifier extends AsyncNotifier<ImageHostsSectionState> {
   /// Cas d'usage de lecture des hébergeurs et de leurs comptes.
   late final _getImageHostsUsecase = ref.read(getImageHostsUsecaseProvider);
@@ -30,9 +34,14 @@ class ImageHostsSectionNotifier extends AsyncNotifier<ImageHostsSectionState> {
   /// Cas d'usage de déconnexion d'un hébergeur.
   late final _disconnectImageHostUsecase = ref.read(disconnectImageHostUsecaseProvider);
 
+  /// Cas d'usage de vérification des comptes auprès de leur hébergeur.
+  late final _verifyImageHostAccountsUsecase = ref.read(verifyImageHostAccountsUsecaseProvider);
+
   @override
   Future<ImageHostsSectionState> build() async {
-    return _load();
+    final loaded = await _load();
+    unawaited(_verify());
+    return loaded;
   }
 
   /// Ouvre la page de connexion de l'hébergeur [kind], puis affiche le compte associé.
@@ -75,6 +84,28 @@ class ImageHostsSectionNotifier extends AsyncNotifier<ImageHostsSectionState> {
       ImageHostsSectionState(
         hosts: reloaded.hosts,
         failureMessage: result.isFailure ? ref.l10n.imageHostDisconnectError : reloaded.failureMessage,
+      ),
+    );
+  }
+
+  /// Vérifie les comptes auprès de leur hébergeur, puis relit les hébergeurs si un compte a été marqué expiré.
+  ///
+  /// Un échec de la vérification n'est pas montré : la page garde ce qu'elle affichait. Une connexion en cours reste
+  /// marquée comme telle.
+  Future<void> _verify() async {
+    final result = await _verifyImageHostAccountsUsecase(const NoParams());
+    if (!ref.mounted || (result.right ?? 0) == 0) {
+      return;
+    }
+    final reloaded = await _load();
+    if (!ref.mounted) {
+      return;
+    }
+    state = AsyncData(
+      ImageHostsSectionState(
+        hosts: reloaded.hosts,
+        connectingKind: state.value?.connectingKind,
+        failureMessage: reloaded.failureMessage,
       ),
     );
   }

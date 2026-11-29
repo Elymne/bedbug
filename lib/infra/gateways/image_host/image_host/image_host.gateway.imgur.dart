@@ -18,6 +18,9 @@ const String _authorizeUrl = 'https://api.imgur.com/oauth2/authorize';
 /// Point d'envoi et de suppression des images de l'API Imgur.
 const String _imageEndpoint = 'https://api.imgur.com/3/image';
 
+/// Point de l'API Imgur qui décrit le compte du jeton envoyé : sert à vérifier que le jeton est encore accepté.
+const String _accountEndpoint = 'https://api.imgur.com/3/account/me';
+
 /// Code d'erreur renvoyé par `flutter_web_auth_2` quand l'utilisateur ferme la page de connexion.
 const String _cancelledCode = 'CANCELED';
 
@@ -103,6 +106,18 @@ class ImgurImageHostGateway implements ImageHostGateway {
   @override
   Uri accountUrl(ImageHostAccount account) {
     return Uri.https('imgur.com', '/user/${Uri.encodeComponent(account.username)}/posts');
+  }
+
+  @override
+  Future<void> verify(ImageHostAccount account) async {
+    try {
+      await _dio.get<void>(
+        _accountEndpoint,
+        options: Options(headers: {'Authorization': 'Bearer ${account.accessToken}'}),
+      );
+    } on DioException catch (error) {
+      throw ImageHostException('ImgurImageHostGateway', _describe(error), reason: _reasonOf(error));
+    }
   }
 
   @override

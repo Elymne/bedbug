@@ -281,5 +281,14 @@
   "imageHostDisconnectError": "Disconnessione non riuscita.",
   "imageHostNetworkError": "Servizio non raggiungibile. Controlla la connessione e riprova.",
   "imageHostRateLimitedError": "Il servizio è sovraccarico. Riprova tra qualche minuto.",
-  "imageHostConnectError": "Accesso al servizio non riuscito."
+  "imageHostConnectError": "Accesso al servizio non riuscito.",
+  "createMediaUploadButton": "Carica una foto",
+  "createMediaUploadNoAccount": "Collega il tuo account di hosting di immagini per caricare le tue foto dal telefono.",
+  "createMediaUploadConnectLink": "Collegati",
+  "createMediaUploadAccessDenied": "BedBug non ha accesso alle tue foto. Consentilo nelle impostazioni del telefono.",
+  "createMediaUploadUnreadable": "Questo file non è una foto leggibile.",
+  "createMediaUploadRejected": "Il servizio ha rifiutato questa foto.",
+  "createMediaUploadReconnect": "La connessione al servizio è scaduta. Ricollegati per caricare le tue foto.",
+  "createMediaUploadError": "Impossibile caricare la foto.",
+  "createMediaUploadReconnectTitle": "Connessione scaduta"
 }

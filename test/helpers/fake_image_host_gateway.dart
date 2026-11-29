@@ -19,6 +19,7 @@ class FakeImageHostGateway implements ImageHostGateway {
   /// - [outage] : raison de l'échec de toute demande envoyée à l'hébergeur, `null` quand il répond.
   /// - [deleteErrors] : raison de l'échec de [delete] pour certains codes de suppression, les autres réussissant.
   /// - [uploadError] : raison de l'échec de [upload], `null` pour qu'il réussisse.
+  /// - [verifyError] : raison de l'échec de [verify], `null` pour que le jeton soit accepté.
   FakeImageHostGateway({
     this.isAvailableInBuild = true,
     this.connectedAccount,
@@ -26,6 +27,7 @@ class FakeImageHostGateway implements ImageHostGateway {
     this.outage,
     Map<String, ImageHostErrorReason>? deleteErrors,
     this.uploadError,
+    this.verifyError,
   }) : deleteErrors = deleteErrors ?? {};
 
   /// Réponse de [isAvailable].
@@ -37,7 +39,7 @@ class FakeImageHostGateway implements ImageHostGateway {
   /// Raison de l'échec de [connect], `null` pour qu'elle réussisse.
   ImageHostErrorReason? connectError;
 
-  /// Raison de l'échec de toute demande envoyée à l'hébergeur ([upload], [delete]), `null` quand il répond.
+  /// Raison de l'échec de toute demande envoyée à l'hébergeur ([verify], [upload], [delete]), `null` quand il répond.
   ImageHostErrorReason? outage;
 
   /// Raison de l'échec de [delete] pour certains codes de suppression, les autres réussissant.
@@ -45,6 +47,12 @@ class FakeImageHostGateway implements ImageHostGateway {
 
   /// Raison de l'échec de [upload], `null` pour qu'il réussisse.
   ImageHostErrorReason? uploadError;
+
+  /// Raison de l'échec de [verify], `null` pour que le jeton soit accepté.
+  ImageHostErrorReason? verifyError;
+
+  /// Comptes reçus par [verify], dans l'ordre, échecs compris.
+  final List<ImageHostAccount> verifyCalls = [];
 
   /// Codes de suppression reçus par [delete], dans l'ordre, échecs compris.
   final List<String> deleteCalls = [];
@@ -81,6 +89,15 @@ class FakeImageHostGateway implements ImageHostGateway {
   @override
   Uri accountUrl(ImageHostAccount account) {
     return Uri.parse('https://imgur.com/user/${account.username}/posts');
+  }
+
+  @override
+  Future<void> verify(ImageHostAccount account) async {
+    verifyCalls.add(account);
+    final error = outage ?? verifyError;
+    if (error != null) {
+      throw ImageHostException('FakeImageHostGateway', 'échec simulé', reason: error);
+    }
   }
 
   @override

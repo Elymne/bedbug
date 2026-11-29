@@ -38,12 +38,13 @@ class CreatePublishingNotifier extends AsyncNotifier<void> {
   @override
   Future<void> build() async {}
 
-  /// Publie [content], déjà complet (contenu texte ou média).
+  /// Publie [content], déjà complet (contenu texte, média ou dessin).
   ///
   /// - [content] : contenu à publier.
-  Future<Either<String, Content>> publish(Content content) async {
+  /// - [uploadedImageIds] : envois des photos envoyées depuis le formulaire, rattachés au contenu publié.
+  Future<Either<String, Content>> publish(Content content, {List<String> uploadedImageIds = const []}) async {
     state = const AsyncLoading();
-    final result = await _save(content);
+    final result = await _save(content, uploadedImageIds: uploadedImageIds);
     state = const AsyncData(null);
     return result;
   }
@@ -77,8 +78,9 @@ class CreatePublishingNotifier extends AsyncNotifier<void> {
   /// Enregistre [content] et retourne le contenu enregistré, ou le message d'erreur à afficher.
   ///
   /// - [content] : contenu à enregistrer.
-  Future<Either<String, Content>> _save(Content content) async {
-    final result = await _saveContentUsecase(SaveContentParams(content: content));
+  /// - [uploadedImageIds] : envois des photos envoyées depuis le formulaire, rattachés au contenu enregistré.
+  Future<Either<String, Content>> _save(Content content, {List<String> uploadedImageIds = const []}) async {
+    final result = await _saveContentUsecase(SaveContentParams(content: content, uploadedImageIds: uploadedImageIds));
     return result.fold(
       onFailure: (SaveContentFailure failure) {
         final message = switch (failure) {

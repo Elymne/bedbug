@@ -1294,5 +1294,41 @@
   "imageHostConnectError": "La connexion à l'hébergeur a échoué.",
   "@imageHostConnectError": {
     "description": "Message d'erreur quand la connexion à un hébergeur a échoué"
+  },
+  "createMediaUploadButton": "Envoyer une photo",
+  "@createMediaUploadButton": {
+    "description": "Bouton de l'écran de création qui envoie une photo de la galerie chez l'hébergeur de l'utilisateur"
+  },
+  "createMediaUploadNoAccount": "Connecte ton compte d'hébergeur d'images pour envoyer tes photos depuis le téléphone.",
+  "@createMediaUploadNoAccount": {
+    "description": "Texte de l'écran de création quand aucun compte d'hébergeur d'images n'est utilisable"
+  },
+  "createMediaUploadConnectLink": "Me connecter",
+  "@createMediaUploadConnectLink": {
+    "description": "Lien de l'écran de création vers la page des hébergeurs d'images"
+  },
+  "createMediaUploadAccessDenied": "BedBug n'a pas accès à tes photos. Autorise-le dans les réglages du téléphone.",
+  "@createMediaUploadAccessDenied": {
+    "description": "Message d'erreur quand l'utilisateur a refusé l'accès à sa galerie"
+  },
+  "createMediaUploadUnreadable": "Ce fichier n'est pas une photo lisible.",
+  "@createMediaUploadUnreadable": {
+    "description": "Message d'erreur quand le fichier choisi n'est pas une photo lisible"
+  },
+  "createMediaUploadRejected": "L'hébergeur a refusé cette photo.",
+  "@createMediaUploadRejected": {
+    "description": "Message d'erreur quand l'hébergeur refuse la photo elle-même"
+  },
+  "createMediaUploadReconnect": "Ta connexion à l'hébergeur a expiré. Reconnecte-toi pour envoyer tes photos.",
+  "@createMediaUploadReconnect": {
+    "description": "Texte de la popup qui propose de se reconnecter quand l'hébergeur refuse le jeton pendant un envoi"
+  },
+  "createMediaUploadError": "La photo n'a pas pu être envoyée.",
+  "@createMediaUploadError": {
+    "description": "Message d'erreur quand l'envoi d'une photo a échoué"
+  },
+  "createMediaUploadReconnectTitle": "Connexion expirée",
+  "@createMediaUploadReconnectTitle": {
+    "description": "Titre de la popup qui propose de se reconnecter quand l'hébergeur refuse le jeton pendant un envoi"
   }
 }

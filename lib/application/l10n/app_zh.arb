@@ -281,5 +281,14 @@
   "imageHostDisconnectError": "退出登录失败。",
   "imageHostNetworkError": "无法连接托管服务。请检查网络后重试。",
   "imageHostRateLimitedError": "托管服务繁忙，请几分钟后重试。",
-  "imageHostConnectError": "登录托管服务失败。"
+  "imageHostConnectError": "登录托管服务失败。",
+  "createMediaUploadButton": "上传照片",
+  "createMediaUploadNoAccount": "连接你的图片托管账号，即可从手机上传照片。",
+  "createMediaUploadConnectLink": "去连接",
+  "createMediaUploadAccessDenied": "BedBug 无法访问你的照片。请在手机设置中允许访问。",
+  "createMediaUploadUnreadable": "此文件不是可读取的照片。",
+  "createMediaUploadRejected": "托管服务拒绝了这张照片。",
+  "createMediaUploadReconnect": "你与托管服务的连接已过期。请重新连接后再上传照片。",
+  "createMediaUploadError": "照片上传失败。",
+  "createMediaUploadReconnectTitle": "连接已过期"
 }
