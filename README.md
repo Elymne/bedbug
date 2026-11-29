@@ -85,6 +85,30 @@ touchées.
 flutter test integration_test/app_smoke_test.dart
 ```
 
+### Activer l'envoi de photos (Imgur)
+
+L'app envoie les photos depuis le compte Imgur de l'utilisateur, jamais depuis un compte de BedBug. Elle a seulement
+besoin de l'identifiant public de l'app chez Imgur (Client-ID), fourni à la compilation. Sans lui, Imgur est grisé dans
+l'app et tout le reste fonctionne.
+
+1. Sur [api.imgur.com/oauth2/addclient](https://api.imgur.com/oauth2/addclient), enregistrer l'app avec le type
+   **OAuth 2 authorization with a callback URL** et l'adresse de retour `fr.bedbug://oauth/imgur`. Imgur donne un
+   Client-ID et un Client secret : **le secret ne sert pas et ne doit jamais être mis dans l'app**.
+2. En local, lancer l'app avec le Client-ID :
+
+   ```sh
+   flutter run --dart-define=IMGUR_CLIENT_ID=<client-id>
+   ```
+
+3. Pour les betas, l'enregistrer dans les secrets GitHub, où `deploy_beta.yml` le lit :
+
+   ```sh
+   gh secret set IMGUR_CLIENT_ID
+   ```
+
+Le quota d'Imgur est partagé par tous les utilisateurs de l'app : environ 12 500 crédits par jour, et un envoi de photo
+en coûte 10. Le dépasser cinq fois dans le mois bloque l'app jusqu'à la fin du mois.
+
 ## Déploiement sur le Play Store
 
 Les betas partent toutes seules sur le Play Store : merger la PR de release ouverte par release-please sur `main` crée
