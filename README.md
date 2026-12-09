@@ -3,6 +3,11 @@
 Projet BedBug, une application de communication locale (wifi/ble) open-source.
 Pensé comme un réseau social local. La transmission de messages et contenus se fait d'appareils à appareils.
 
+## Documentation
+
+La documentation complète (architecture, entités, repositories, use cases, vues, échange BLE et code Kotlin) est dans
+[`docs/`](docs/README.md). Commence par son [sommaire](docs/README.md).
+
 ## Développement assisté par IA
 
 Ce projet est développé en grande partie avec l'aide de l'IA ([Claude Code](https://claude.com/claude-code)).

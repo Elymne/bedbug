@@ -13,7 +13,7 @@ final peerLinkGatewayProvider = Provider<PeerLinkGateway>((ref) => BlePeerLinkGa
 
 /// Implémentation de [PeerLinkGateway] sur le service d'échange Android (annonce et scan BLE, canaux L2CAP).
 ///
-/// Le fonctionnement côté Android est expliqué dans `documentations/exchange/README.md`.
+/// Le fonctionnement côté Android est expliqué dans `docs/exchange/README.md`.
 class BlePeerLinkGateway implements PeerLinkGateway {
   /// Crée un [BlePeerLinkGateway].
   BlePeerLinkGateway();

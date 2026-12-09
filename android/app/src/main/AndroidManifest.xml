@@ -40,7 +40,7 @@
                 <data android:scheme="fr.bedbug"/>
             </intent-filter>
         </activity>
-        <!-- Échange de contenus en arrière-plan : voir documentations/exchange/01-android.md. -->
+        <!-- Échange de contenus en arrière-plan : voir docs/exchange/01-android.md. -->
         <service
             android:name=".exchange.ExchangeService"
             android:exported="false"
