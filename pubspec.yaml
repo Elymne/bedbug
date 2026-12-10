@@ -41,7 +41,7 @@ dependencies:
   # Bloqué en 3.x : la 4.x dépend du package autonome `material_ui`, dont les
   # MaterialLocalizations ne sont pas celles de `flutter/material` utilisé par
   # l'app — le dialog du picker plante alors avant même de s'afficher.
-  flex_color_picker: ^3.7.1
+  flex_color_picker: ^4.0.0
   public_suffix: ^3.0.0
   video_player: ^2.14.1
   url_launcher: ^6.3.3
