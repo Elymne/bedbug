@@ -1,12 +1,38 @@
-# Les actions des workflows sont épinglées par SHA de commit, pour qu'un tag déplacé chez un tiers ne puisse pas
-# injecter du code qui lirait les secrets. Dependabot propose chaque mois une PR qui met ces SHA à jour, avec un titre
-# Conventional Commits (`chore(deps): …`) accepté par la CI.
+# Dependabot vérifie chaque semaine les dépendances, et propose une PR quand l'une d'elles est en retard ou touchée par
+# une faille connue. Titres Conventional Commits (`chore(deps): …`), acceptés par la CI et ignorés par release-please.
+#
+# Les PR de sécurité, ouvertes dès qu'une faille est publiée sans attendre le lundi, demandent d'activer les
+# « Dependabot security updates » dans les réglages du dépôt (Settings → Code security).
 version: 2
 updates:
+  # Packages Dart et Flutter du pubspec. Les mises à jour mineures et correctives arrivent groupées en une seule PR ;
+  # chaque version majeure, qui peut casser l'API, a sa propre PR.
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      pub-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Les actions des workflows sont épinglées par SHA de commit, pour qu'un tag déplacé chez un tiers ne puisse pas
+  # injecter du code qui lirait les secrets : Dependabot met ces SHA à jour.
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Europe/Paris
     commit-message:
       prefix: chore
       include: scope
