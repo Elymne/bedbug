@@ -40,7 +40,7 @@ class _FakeGetImageHostsUsecase implements GetImageHostsUsecase {
   }
 }
 
-/// Fake [UploadImageUsecase] : Imgur refuse le jeton, et la lecture des hébergeurs voit alors le compte expiré.
+/// Fake [UploadImageUsecase] : Dropbox refuse le jeton, et la lecture des hébergeurs voit alors le compte expiré.
 class _RefusedTokenUploadImageUsecase implements UploadImageUsecase {
   /// Crée un [_RefusedTokenUploadImageUsecase].
   ///
@@ -78,32 +78,34 @@ class _FakeConnectImageHostUsecase implements ConnectImageHostUsecase {
   }
 }
 
-/// Imgur sans compte associé.
+/// Dropbox sans compte associé.
 final _withoutAccount = ImageHostOverview(
-  kind: ImageHostKind.imgur,
+  kind: ImageHostKind.dropbox,
   isAvailable: true,
-  signUpUrl: Uri.parse('https://imgur.com/register'),
+  signUpUrl: Uri.parse('https://www.dropbox.com/register'),
 );
 
-/// Imgur avec un compte utilisable.
+/// Dropbox avec un compte utilisable.
 final _connected = ImageHostOverview(
-  kind: ImageHostKind.imgur,
+  kind: ImageHostKind.dropbox,
   isAvailable: true,
-  signUpUrl: Uri.parse('https://imgur.com/register'),
+  signUpUrl: Uri.parse('https://www.dropbox.com/register'),
   account: ImageHostAccount(
-    kind: ImageHostKind.imgur,
+    kind: ImageHostKind.dropbox,
     accountId: '42',
     username: 'bedbug',
     accessToken: 'secret-token',
+    accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+    refreshToken: 'refresh-token',
     expiresAt: DateTime(2100),
   ),
 );
 
-/// Imgur avec un compte dont le jeton a été refusé.
+/// Dropbox avec un compte dont le jeton a été refusé.
 final _expired = ImageHostOverview(
-  kind: ImageHostKind.imgur,
+  kind: ImageHostKind.dropbox,
   isAvailable: true,
-  signUpUrl: Uri.parse('https://imgur.com/register'),
+  signUpUrl: Uri.parse('https://www.dropbox.com/register'),
   account: _connected.account,
   isExpired: true,
 );
@@ -228,7 +230,11 @@ void main() {
     await _pump(
       tester,
       _FakeGetImageHostsUsecase(
-        ImageHostOverview(kind: ImageHostKind.imgur, isAvailable: false, signUpUrl: Uri.parse('https://imgur.com')),
+        ImageHostOverview(
+          kind: ImageHostKind.dropbox,
+          isAvailable: false,
+          signUpUrl: Uri.parse('https://www.dropbox.com'),
+        ),
       ),
     );
 

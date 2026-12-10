@@ -19,18 +19,18 @@ import '../helpers/fake_photo_gateways.dart';
 
 /// Parcours d'une photo dans le formulaire de création : envoi depuis le bouton, retrait de la liste, publication.
 ///
-/// Les notifiers de l'écran tournent sur les vrais cas d'usage ; seuls Imgur, la galerie et le nettoyage des photos
+/// Les notifiers de l'écran tournent sur les vrais cas d'usage ; seuls Dropbox, la galerie et le nettoyage des photos
 /// sont simulés.
 void main() {
   late ProviderContainer container;
-  late FakeImageHostGateway imgur;
+  late FakeImageHostGateway dropbox;
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    imgur = FakeImageHostGateway();
+    dropbox = FakeImageHostGateway();
     container = createTestContainer(
       overrides: [
-        imageHostRegistryProvider.overrideWithValue(ImageHostRegistry([imgur])),
+        imageHostRegistryProvider.overrideWithValue(ImageHostRegistry([dropbox])),
         photoPickerGatewayProvider.overrideWithValue(FakePhotoPickerGateway(photo: fakeJpeg(1))),
         imageSanitizerGatewayProvider.overrideWithValue(FakeImageSanitizerGateway()),
       ],
@@ -39,10 +39,12 @@ void main() {
         .read(imageHostAccountRepositoryProvider)
         .save(
           ImageHostAccount(
-            kind: ImageHostKind.imgur,
+            kind: ImageHostKind.dropbox,
             accountId: '42',
             username: 'bedbug',
             accessToken: 'secret-token',
+            accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+            refreshToken: 'refresh-token',
             expiresAt: DateTime.now().add(const Duration(days: 10)),
           ),
         );
@@ -68,16 +70,16 @@ void main() {
     return form().mediaUrlsControl.value!.last;
   }
 
-  test('le bouton est proposé quand un compte Imgur est utilisable', () {
+  test('le bouton est proposé quand un compte Dropbox est utilisable', () {
     final state = container.read(mediaUploadButtonNotifierProvider).requireValue;
 
     expect(state.isAnyHostAvailable, isTrue);
-    expect(state.connectedKind, ImageHostKind.imgur);
+    expect(state.connectedKind, ImageHostKind.dropbox);
   });
 
   test('une photo envoyée et publiée est rattachée au post, pas une adresse collée à la main', () async {
     final url = await uploadFromButton();
-    form().mediaUrlInputControl.value = 'https://i.imgur.com/manual.png';
+    form().mediaUrlInputControl.value = 'https://dl.dropboxusercontent.com/manual.png';
     form().addMediaUrl();
     form().typeControl.value = ContentType.media;
     form().mediaTitleControl.value = 'Ma photo';
@@ -86,43 +88,43 @@ void main() {
     final result = await form().publish();
 
     final saved = result!.right!;
-    expect(form().mediaUrlsControl.value, [url, 'https://i.imgur.com/manual.png']);
+    expect(form().mediaUrlsControl.value, [url, 'https://dl.dropboxusercontent.com/manual.png']);
     final orphans = await container
         .read(uploadedImageRepositoryProvider)
         .getOrphans(DateTime.now().add(const Duration(days: 2)));
     expect(orphans, isEmpty, reason: 'la photo publiée appartient désormais au post ${saved.id}');
   });
 
-  test('une photo envoyée puis retirée du formulaire est supprimée chez Imgur', () async {
+  test('une photo envoyée puis retirée du formulaire est supprimée chez Dropbox', () async {
     await uploadFromButton();
-    expect(imgur.hostedHandles, hasLength(1));
+    expect(dropbox.hostedHandles, hasLength(1));
 
     form().removeMediaUrl(0);
     await pumpEventQueue();
 
     expect(form().mediaUrlsControl.value, isEmpty);
-    expect(imgur.hostedHandles, isEmpty);
+    expect(dropbox.hostedHandles, isEmpty);
     expect(await container.read(uploadedImageRepositoryProvider).getOrphans(DateTime.now()), isEmpty);
   });
 
-  test('une adresse collée à la main puis retirée ne touche pas Imgur', () async {
-    form().mediaUrlInputControl.value = 'https://i.imgur.com/manual.png';
+  test('une adresse collée à la main puis retirée ne touche pas Dropbox', () async {
+    form().mediaUrlInputControl.value = 'https://dl.dropboxusercontent.com/manual.png';
     form().addMediaUrl();
 
     form().removeMediaUrl(0);
     await pumpEventQueue();
 
-    expect(imgur.deleteCalls, isEmpty);
+    expect(dropbox.deleteCalls, isEmpty);
   });
 
-  test('une photo retirée pendant une panne d\'Imgur reste suivie, pour la purge', () async {
+  test('une photo retirée pendant une panne d\'Dropbox reste suivie, pour la purge', () async {
     await uploadFromButton();
-    imgur.outage = ImageHostErrorReason.network;
+    dropbox.outage = ImageHostErrorReason.network;
 
     form().removeMediaUrl(0);
     await pumpEventQueue();
 
-    expect(imgur.hostedHandles, hasLength(1));
+    expect(dropbox.hostedHandles, hasLength(1));
     final orphans = await container
         .read(uploadedImageRepositoryProvider)
         .getOrphans(DateTime.now().add(const Duration(days: 2)));
@@ -130,67 +132,69 @@ void main() {
   });
 
   test('un envoi qui échoue n\'ajoute rien et affiche un message', () async {
-    imgur.uploadError = ImageHostErrorReason.network;
+    dropbox.uploadError = ImageHostErrorReason.network;
 
     await container.read(mediaUploadButtonNotifierProvider.notifier).upload();
 
     final state = container.read(mediaUploadButtonNotifierProvider).requireValue;
     expect(form().mediaUrlsControl.value, isEmpty);
     expect(state.failureMessage, isNotNull);
-    expect(state.connectedKind, ImageHostKind.imgur);
+    expect(state.connectedKind, ImageHostKind.dropbox);
   });
 
   test('un compte oublié entre-temps remplace le bouton par le lien vers les hébergeurs', () async {
-    await container.read(imageHostAccountRepositoryProvider).delete(ImageHostKind.imgur);
+    await container.read(imageHostAccountRepositoryProvider).delete(ImageHostKind.dropbox);
 
     await container.read(mediaUploadButtonNotifierProvider.notifier).upload();
 
     final state = container.read(mediaUploadButtonNotifierProvider).requireValue;
     expect(state.connectedKind, isNull);
     expect(state.isAnyHostAvailable, isTrue);
-    expect(imgur.uploadCalls, isEmpty);
+    expect(dropbox.uploadCalls, isEmpty);
   });
 
   test('un jeton refusé pendant l\'envoi marque le compte expiré et propose de se reconnecter', () async {
-    imgur.uploadError = ImageHostErrorReason.unauthorized;
+    dropbox.uploadError = ImageHostErrorReason.unauthorized;
 
     await container.read(mediaUploadButtonNotifierProvider.notifier).upload();
 
     final state = container.read(mediaUploadButtonNotifierProvider).requireValue;
-    expect(state.reconnectionKind, ImageHostKind.imgur);
+    expect(state.reconnectionKind, ImageHostKind.dropbox);
     expect(state.connectedKind, isNull, reason: 'le lien vers les hébergeurs remplace le bouton');
     expect(state.failureMessage, isNull, reason: 'la popup de reconnexion explique le refus');
-    final stored = await container.read(imageHostAccountRepositoryProvider).get(ImageHostKind.imgur);
+    final stored = await container.read(imageHostAccountRepositoryProvider).get(ImageHostKind.dropbox);
     expect(ImageHostAccount.isExpired(stored!.expiresAt, DateTime.now()), isTrue);
   });
 
   test('se reconnecter depuis la popup fait revenir le bouton d\'envoi', () async {
-    imgur.uploadError = ImageHostErrorReason.unauthorized;
+    dropbox.uploadError = ImageHostErrorReason.unauthorized;
     await container.read(mediaUploadButtonNotifierProvider.notifier).upload();
-    imgur
+    dropbox
       ..uploadError = null
       ..connectedAccount = ImageHostAccount(
-        kind: ImageHostKind.imgur,
+        kind: ImageHostKind.dropbox,
         accountId: '42',
         username: 'bedbug',
         accessToken: 'new-token',
+        accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+        refreshToken: 'refresh-token',
         expiresAt: DateTime.now().add(const Duration(days: 30)),
       );
 
-    await container.read(mediaUploadButtonNotifierProvider.notifier).reconnect(ImageHostKind.imgur);
+    await container.read(mediaUploadButtonNotifierProvider.notifier).reconnect(ImageHostKind.dropbox);
 
     final state = container.read(mediaUploadButtonNotifierProvider).requireValue;
-    expect(state.connectedKind, ImageHostKind.imgur);
+    expect(state.connectedKind, ImageHostKind.dropbox);
     expect(state.reconnectionKind, isNull);
     expect(state.failureMessage, isNull);
   });
 
   test('une reconnexion abandonnée laisse le lien, sans message', () async {
-    imgur.uploadError = ImageHostErrorReason.unauthorized;
+    dropbox.uploadError = ImageHostErrorReason.unauthorized;
     await container.read(mediaUploadButtonNotifierProvider.notifier).upload();
-    imgur.connectError = ImageHostErrorReason.cancelled;
+    dropbox.connectError = ImageHostErrorReason.cancelled;
 
-    await container.read(mediaUploadButtonNotifierProvider.notifier).reconnect(ImageHostKind.imgur);
+    await container.read(mediaUploadButtonNotifierProvider.notifier).reconnect(ImageHostKind.dropbox);
 
     final state = container.read(mediaUploadButtonNotifierProvider).requireValue;
     expect(state.connectedKind, isNull);
@@ -198,8 +202,8 @@ void main() {
     expect(state.failureMessage, isNull);
   });
 
-  test('un build sans identifiant Imgur ne propose pas l\'envoi', () async {
-    imgur.isAvailableInBuild = false;
+  test('un build sans identifiant Dropbox ne propose pas l\'envoi', () async {
+    dropbox.isAvailableInBuild = false;
     container.invalidate(mediaUploadButtonNotifierProvider);
 
     final state = await container.read(mediaUploadButtonNotifierProvider.future);

@@ -1228,9 +1228,9 @@
   "@imageHostsDescription": {
     "description": "Explication en tête de la page des hébergeurs d'images"
   },
-  "imageHostImgurName": "Imgur",
-  "@imageHostImgurName": {
-    "description": "Nom de l'hébergeur Imgur, nom de marque à ne pas traduire"
+  "imageHostDropboxName": "Dropbox",
+  "@imageHostDropboxName": {
+    "description": "Nom de l'hébergeur Dropbox, nom de marque à ne pas traduire"
   },
   "imageHostUnavailable": "Indisponible dans cette version de l'app.",
   "@imageHostUnavailable": {
@@ -1275,7 +1275,7 @@
     "description": "Titre de la popup de confirmation de déconnexion, avec le nom de l'hébergeur",
     "placeholders": {"host":{"type":"String"}}
   },
-  "imageHostDisconnectBody": "L'app oublie ton compte. Tes photos déjà publiées restent en ligne avec leurs posts, et seront quand même supprimées quand tu supprimeras ces posts.",
+  "imageHostDisconnectBody": "L'app oublie ton compte. Tes photos déjà publiées restent en ligne avec leurs posts. Si tu supprimes ces posts, leurs photos ne seront supprimées de l'hébergeur qu'à ta reconnexion.",
   "@imageHostDisconnectBody": {
     "description": "Explication de la popup de confirmation de déconnexion d'un hébergeur"
   },

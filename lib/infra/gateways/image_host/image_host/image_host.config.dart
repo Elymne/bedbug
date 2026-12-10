@@ -1,9 +1,10 @@
-/// Client-ID de BedBug chez Imgur, injecté à la compilation (`--dart-define=IMGUR_CLIENT_ID=…`).
+/// Nom de la variable du fichier `.env` qui porte l'App key de BedBug chez Dropbox.
 ///
-/// Il identifie l'app, pas l'utilisateur : chaque utilisateur se connecte ensuite à son propre compte. Il n'est pas
-/// secret (il finit dans l'APK), mais il n'est pas commité pour qu'un fork ne consomme pas le quota de BedBug. Vide
-/// quand il n'est pas fourni : Imgur est alors indisponible dans ce build.
-const String imgurClientId = String.fromEnvironment('IMGUR_CLIENT_ID');
+/// L'App key identifie l'app, pas l'utilisateur : chaque utilisateur se connecte ensuite à son propre compte. Elle
+/// n'est pas secrète (elle finit dans l'APK), mais elle n'est pas commitée pour qu'un fork ne se fasse pas passer pour
+/// BedBug : `.env` est ignoré par git, et les betas l'écrivent depuis le secret GitHub du même nom. Absente ou vide,
+/// Dropbox est indisponible dans ce build.
+const String dropboxAppKeyVariable = 'DROPBOX_APP_KEY';
 
 /// Schéma de l'adresse de retour vers l'app après la connexion chez un hébergeur.
 ///
@@ -11,12 +12,14 @@ const String imgurClientId = String.fromEnvironment('IMGUR_CLIENT_ID');
 /// rester identiques.
 const String imageHostCallbackScheme = 'fr.bedbug';
 
-/// Adresse de retour enregistrée chez Imgur pour BedBug.
+/// Adresse de retour enregistrée chez Dropbox pour BedBug.
 ///
-/// Doit être identique à celle saisie dans la fiche de l'app sur `api.imgur.com/oauth2/addclient`.
-const String imgurCallbackUrl = '$imageHostCallbackScheme://oauth/imgur';
+/// Doit être identique à celle saisie dans les « Redirect URIs » de l'app sur la console Dropbox. Dropbox n'accepte
+/// une adresse qui n'est pas en `https` qu'avec PKCE, que le gateway utilise toujours.
+const String dropboxCallbackUrl = '$imageHostCallbackScheme://oauth/dropbox';
 
-/// Durée maximale pendant laquelle l'app garde un jeton d'hébergeur, quelle que soit la durée annoncée par celui-ci.
+/// Durée pendant laquelle l'app garde un compte d'hébergeur après la connexion, même si l'hébergeur accepterait ses
+/// jetons plus longtemps.
 ///
 /// Au-delà, l'utilisateur doit se reconnecter : un jeton oublié sur un téléphone perdu ne sert pas indéfiniment.
 const Duration imageHostAccountMaxLifetime = Duration(days: 30);

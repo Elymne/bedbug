@@ -6,6 +6,7 @@ import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_
 import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_kind.enum.dart';
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.entity.dart';
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.repository.dart';
+import 'package:bedbug/logic/services/image_host/get_usable_image_host_account/get_usable_image_host_account.service.dart';
 import 'package:bedbug/logic/usecases/image_host/upload_image/upload_image.failure.dart';
 import 'package:bedbug/logic/usecases/image_host/upload_image/upload_image.params.dart';
 import 'package:bedbug/logic/usecases/image_host/upload_image/upload_image.usecase.dart';
@@ -57,43 +58,48 @@ class _FakeUploadedImageRepository implements UploadedImageRepository {
 
 void main() {
   late SecureStorageImageHostAccountRepository accountRepository;
-  late FakeImageHostGateway imgur;
+  late FakeImageHostGateway dropbox;
   late FakePhotoPickerGateway picker;
   late FakeImageSanitizerGateway sanitizer;
   late _FakeUploadedImageRepository uploadedImageRepository;
 
-  /// Associe un compte Imgur expirant dans [validity].
+  /// Associe un compte Dropbox expirant dans [validity].
   ///
-  /// - [validity] : temps restant avant l'expiration du jeton, négatif pour un jeton expiré.
-  Future<void> connect(Duration validity) async {
+  /// - [validity] : temps restant avant l'expiration du compte, négatif pour un compte expiré.
+  /// - [accessTokenValidity] : temps restant avant l'expiration du jeton d'accès, négatif pour un jeton à renouveler.
+  Future<void> connect(Duration validity, {Duration accessTokenValidity = const Duration(hours: 4)}) async {
     await accountRepository.save(
       ImageHostAccount(
-        kind: ImageHostKind.imgur,
+        kind: ImageHostKind.dropbox,
         accountId: '42',
         username: 'bedbug',
         accessToken: 'secret-token',
+        accessTokenExpiresAt: DateTime.now().add(accessTokenValidity),
+        refreshToken: 'refresh-token',
         expiresAt: DateTime.now().add(validity),
       ),
     );
   }
 
-  /// Lance l'envoi d'une photo chez Imgur.
+  /// Lance l'envoi d'une photo chez Dropbox.
   Future<({UploadImageFailure? failure, UploadedImage? image})> uploadPhoto() async {
+    final registry = ImageHostRegistry([dropbox]);
     final result = await UploadImageUsecase(
-      ImageHostRegistry([imgur]),
+      registry,
       accountRepository,
+      GetUsableImageHostAccountService(registry, accountRepository, FakeErrorLogRepository()),
       picker,
       sanitizer,
       uploadedImageRepository,
       FakeErrorLogRepository(),
-    )(const UploadImageParams(kind: ImageHostKind.imgur));
+    )(const UploadImageParams(kind: ImageHostKind.dropbox));
     return (failure: result.left, image: result.right);
   }
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     accountRepository = SecureStorageImageHostAccountRepository(const FlutterSecureStorage());
-    imgur = FakeImageHostGateway();
+    dropbox = FakeImageHostGateway();
     picker = FakePhotoPickerGateway(photo: fakeJpeg(1));
     sanitizer = FakeImageSanitizerGateway();
     uploadedImageRepository = _FakeUploadedImageRepository();
@@ -105,7 +111,7 @@ void main() {
     final upload = await uploadPhoto();
 
     expect(sanitizer.received, [fakeJpeg(1)]);
-    expect(imgur.uploadCalls, [fakeJpeg(0)]);
+    expect(dropbox.uploadCalls, [fakeJpeg(0)]);
     expect(upload.image?.contentId, isNull);
     expect(uploadedImageRepository.saved, [upload.image]);
   });
@@ -116,7 +122,7 @@ void main() {
 
     await uploadPhoto();
 
-    expect(imgur.uploadCalls, [fakePng(0)]);
+    expect(dropbox.uploadCalls, [fakePng(0)]);
   });
 
   test('envoie un GIF tel quel, pour garder son animation', () async {
@@ -127,7 +133,7 @@ void main() {
     await uploadPhoto();
 
     expect(sanitizer.received, isEmpty);
-    expect(imgur.uploadCalls, [gif]);
+    expect(dropbox.uploadCalls, [gif]);
   });
 
   test('refuse une vidéo', () async {
@@ -135,7 +141,7 @@ void main() {
     picker.photo = Uint8List.fromList([0x1A, 0x45, 0xDF, 0xA3, 1]);
 
     expect((await uploadPhoto()).failure, UploadImageFailure.unreadableImage);
-    expect(imgur.uploadCalls, isEmpty);
+    expect(dropbox.uploadCalls, isEmpty);
   });
 
   test('n\'ouvre pas la galerie sans compte associé', () async {
@@ -150,11 +156,38 @@ void main() {
     expect(picker.pickCount, 0);
   });
 
-  test('demande de se reconnecter quand Imgur refuse le jeton', () async {
+  test('demande de se reconnecter quand Dropbox refuse le jeton', () async {
     await connect(const Duration(days: 1));
-    imgur.uploadError = ImageHostErrorReason.unauthorized;
+    dropbox.uploadError = ImageHostErrorReason.unauthorized;
 
     expect((await uploadPhoto()).failure, UploadImageFailure.reconnectionRequired);
+  });
+
+  test('renouvelle un jeton d\'accès expiré avant l\'envoi, et garde le nouveau', () async {
+    await connect(const Duration(days: 1), accessTokenValidity: const Duration(minutes: -1));
+
+    expect((await uploadPhoto()).failure, isNull);
+    expect(dropbox.refreshCalls, hasLength(1));
+    expect((await accountRepository.get(ImageHostKind.dropbox))!.accessToken, 'refreshed-1');
+  });
+
+  test('demande de se reconnecter quand Dropbox refuse le renouvellement du jeton', () async {
+    await connect(const Duration(days: 1), accessTokenValidity: const Duration(minutes: -1));
+    dropbox.refreshError = ImageHostErrorReason.unauthorized;
+
+    expect((await uploadPhoto()).failure, UploadImageFailure.reconnectionRequired);
+    expect(picker.pickCount, 0);
+    final stored = await accountRepository.get(ImageHostKind.dropbox);
+    expect(ImageHostAccount.isExpired(stored!.expiresAt, DateTime.now()), isTrue);
+  });
+
+  test('une panne pendant le renouvellement ne déconnecte pas l\'utilisateur', () async {
+    await connect(const Duration(days: 1), accessTokenValidity: const Duration(minutes: -1));
+    dropbox.refreshError = ImageHostErrorReason.network;
+
+    expect((await uploadPhoto()).failure, UploadImageFailure.network);
+    final stored = await accountRepository.get(ImageHostKind.dropbox);
+    expect(ImageHostAccount.isExpired(stored!.expiresAt, DateTime.now()), isFalse);
   });
 
   test('ne fait rien quand l\'utilisateur ferme la galerie', () async {
@@ -162,15 +195,15 @@ void main() {
     picker.photo = null;
 
     expect((await uploadPhoto()).failure, UploadImageFailure.cancelled);
-    expect(imgur.uploadCalls, isEmpty);
+    expect(dropbox.uploadCalls, isEmpty);
   });
 
-  test('retire la photo de chez Imgur quand son envoi ne peut pas être gardé', () async {
+  test('retire la photo de chez Dropbox quand son envoi ne peut pas être gardé', () async {
     await connect(const Duration(days: 1));
     uploadedImageRepository = _FakeUploadedImageRepository(isSaveFailing: true);
 
     expect((await uploadPhoto()).failure, UploadImageFailure.storageError);
-    expect(imgur.uploadCalls, hasLength(1));
-    expect(imgur.hostedHandles, isEmpty, reason: 'en ligne sans trace, elle ne pourrait plus jamais être supprimée');
+    expect(dropbox.uploadCalls, hasLength(1));
+    expect(dropbox.hostedHandles, isEmpty, reason: 'en ligne sans trace, elle ne pourrait plus jamais être supprimée');
   });
 }

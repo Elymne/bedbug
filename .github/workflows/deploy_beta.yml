@@ -106,6 +106,13 @@ jobs:
           flutter-version: "3.47.7"
           cache: true
 
+      # `.env` est un asset de l'app, ignoré par git : sans lui, ni les tests ni le build ne passent.
+      - name: 🔑 Write .env
+        env:
+          # App key de BedBug chez Dropbox : vide si le secret manque, Dropbox est alors grisé dans l'app.
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+        run: echo "DROPBOX_APP_KEY=$DROPBOX_APP_KEY" > .env
+
       - name: ✅ Run CI checks
         run: dart run tool/ci_check.dart --ci
 
@@ -132,15 +139,11 @@ jobs:
           } > android/key.properties
 
       - name: 📦 Build app bundle
-        env:
-          # Client-ID de BedBug chez Imgur : vide si le secret manque, Imgur est alors grisé dans l'app.
-          IMGUR_CLIENT_ID: ${{ secrets.IMGUR_CLIENT_ID }}
         run: |
           flutter build appbundle --release \
             --build-name="$VERSION_NAME" \
             --build-number="$VERSION_CODE" \
-            --dart-define=ENV="$BUILD_ENV" \
-            --dart-define=IMGUR_CLIENT_ID="$IMGUR_CLIENT_ID"
+            --dart-define=ENV="$BUILD_ENV"
 
       - name: 🧹 Remove signing key
         if: always()

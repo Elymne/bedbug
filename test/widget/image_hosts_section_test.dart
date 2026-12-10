@@ -37,12 +37,14 @@ class _FakeVerifyImageHostAccountsUsecase implements VerifyImageHostAccountsUsec
   }
 }
 
-/// Compte Imgur de test.
+/// Compte Dropbox de test.
 final _account = ImageHostAccount(
-  kind: ImageHostKind.imgur,
+  kind: ImageHostKind.dropbox,
   accountId: '42',
   username: 'bedbug',
   accessToken: 'secret-token',
+  accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+  refreshToken: 'refresh-token',
   expiresAt: DateTime(2027),
 );
 
@@ -69,10 +71,10 @@ Future<void> _pump(WidgetTester tester, ImageHostOverview host) async {
 }
 
 void main() {
-  final signUpUrl = Uri.parse('https://imgur.com/register');
+  final signUpUrl = Uri.parse('https://www.dropbox.com/register');
 
   testWidgets('sans compte : propose de se connecter ou de créer un compte', (tester) async {
-    await _pump(tester, ImageHostOverview(kind: ImageHostKind.imgur, isAvailable: true, signUpUrl: signUpUrl));
+    await _pump(tester, ImageHostOverview(kind: ImageHostKind.dropbox, isAvailable: true, signUpUrl: signUpUrl));
 
     expect(find.text('Aucun compte associé.'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
@@ -84,11 +86,11 @@ void main() {
     await _pump(
       tester,
       ImageHostOverview(
-        kind: ImageHostKind.imgur,
+        kind: ImageHostKind.dropbox,
         isAvailable: true,
         signUpUrl: signUpUrl,
         account: _account,
-        accountUrl: Uri.parse('https://imgur.com/user/bedbug/posts'),
+        accountUrl: Uri.parse('https://www.dropbox.com/home'),
       ),
     );
 
@@ -102,11 +104,11 @@ void main() {
     await _pump(
       tester,
       ImageHostOverview(
-        kind: ImageHostKind.imgur,
+        kind: ImageHostKind.dropbox,
         isAvailable: true,
         signUpUrl: signUpUrl,
         account: _account,
-        accountUrl: Uri.parse('https://imgur.com/user/bedbug/posts'),
+        accountUrl: Uri.parse('https://www.dropbox.com/home'),
         isExpired: true,
       ),
     );
@@ -116,7 +118,7 @@ void main() {
   });
 
   testWidgets('indisponible dans ce build : les boutons sont désactivés', (tester) async {
-    await _pump(tester, ImageHostOverview(kind: ImageHostKind.imgur, isAvailable: false, signUpUrl: signUpUrl));
+    await _pump(tester, ImageHostOverview(kind: ImageHostKind.dropbox, isAvailable: false, signUpUrl: signUpUrl));
 
     expect(find.text('Indisponible dans cette version de l\'app.'), findsOneWidget);
     final connectButton = tester.widget<ButtonStyleButton>(

@@ -25,7 +25,7 @@ final forgetPreviousInstallAccountsUsecaseProvider = Provider<ForgetPreviousInst
 /// Oublie, au premier lancement d'une installation, les comptes d'hébergeur laissés par une installation précédente.
 ///
 /// Sur iOS, le Keychain survit à la désinstallation de l'app : sans ce nettoyage, une réinstallation retrouverait le
-/// compte Imgur associé alors que tous les contenus ont disparu. Android efface déjà tout à la désinstallation : l'app
+/// compte Dropbox associé alors que tous les contenus ont disparu. Android efface déjà tout à la désinstallation : l'app
 /// se comporte ainsi de la même façon sur les deux systèmes. Lancé à chaque démarrage, il ne fait rien une fois la
 /// marque d'installation posée.
 class ForgetPreviousInstallAccountsUsecase extends Usecase<NoParams, ForgetPreviousInstallAccountsFailure, void> {

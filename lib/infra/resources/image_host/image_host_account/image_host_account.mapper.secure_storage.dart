@@ -23,6 +23,8 @@ abstract final class ImageHostAccountSecureStorageMapper {
         accountId: json['accountId'] as String,
         username: json['username'] as String,
         accessToken: json['accessToken'] as String,
+        accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(json['accessTokenExpiresAt'] as int),
+        refreshToken: json['refreshToken'] as String,
         expiresAt: DateTime.fromMillisecondsSinceEpoch(json['expiresAt'] as int),
       );
     } catch (error) {
@@ -39,6 +41,8 @@ abstract final class ImageHostAccountSecureStorageMapper {
       'accountId': entity.accountId,
       'username': entity.username,
       'accessToken': entity.accessToken,
+      'accessTokenExpiresAt': entity.accessTokenExpiresAt.millisecondsSinceEpoch,
+      'refreshToken': entity.refreshToken,
       'expiresAt': entity.expiresAt.millisecondsSinceEpoch,
     });
   }

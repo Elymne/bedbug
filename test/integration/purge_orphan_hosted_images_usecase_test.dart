@@ -2,11 +2,15 @@ import 'package:bedbug/core/domain/params.dart';
 import 'package:bedbug/infra/gateways/image_host/image_host/image_host.exception.dart';
 import 'package:bedbug/infra/gateways/image_host/image_host/image_host.registry.dart';
 import 'package:bedbug/infra/resources/drift.database.dart';
+import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_account.repository.secure_storage.dart';
+import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_account.value_object.dart';
 import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_kind.enum.dart';
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.entity.dart';
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.repository.drift.dart';
+import 'package:bedbug/logic/services/image_host/get_usable_image_host_account/get_usable_image_host_account.service.dart';
 import 'package:bedbug/logic/usecases/image_host/purge_orphan_hosted_images/purge_orphan_hosted_images.usecase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/drift_test_helper.dart';
@@ -23,8 +27,8 @@ UploadedImage _unpublished(String id, Duration age) {
     id: id,
     createdAt: uploadedAt,
     updatedAt: uploadedAt,
-    kind: ImageHostKind.imgur,
-    url: 'https://i.imgur.com/$id.png',
+    kind: ImageHostKind.dropbox,
+    url: 'https://dl.dropboxusercontent.com/$id.png',
     deleteHandle: 'delete-$id',
   );
 }
@@ -32,10 +36,24 @@ UploadedImage _unpublished(String id, Duration age) {
 void main() {
   late ProviderContainer container;
   late DriftUploadedImageRepository repository;
+  late SecureStorageImageHostAccountRepository accountRepository;
 
-  setUp(() {
+  setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
     container = createTestContainer();
     repository = DriftUploadedImageRepository(container.read(appDatabaseProvider));
+    accountRepository = SecureStorageImageHostAccountRepository(const FlutterSecureStorage());
+    await accountRepository.save(
+      ImageHostAccount(
+        kind: ImageHostKind.dropbox,
+        accountId: '42',
+        username: 'bedbug',
+        accessToken: 'secret-token',
+        accessTokenExpiresAt: DateTime.now().add(const Duration(hours: 4)),
+        refreshToken: 'refresh-token',
+        expiresAt: DateTime.now().add(const Duration(days: 10)),
+      ),
+    );
   });
 
   tearDown(() {
@@ -44,10 +62,29 @@ void main() {
 
   /// Crée le use case sur un registre réduit à [gateway].
   ///
-  /// - [gateway] : faux hébergeur Imgur.
+  /// - [gateway] : faux hébergeur Dropbox.
   PurgeOrphanHostedImagesUsecase build(FakeImageHostGateway gateway) {
-    return PurgeOrphanHostedImagesUsecase(ImageHostRegistry([gateway]), repository, FakeErrorLogRepository());
+    final registry = ImageHostRegistry([gateway]);
+    final errorLog = FakeErrorLogRepository();
+    return PurgeOrphanHostedImagesUsecase(
+      registry,
+      GetUsableImageHostAccountService(registry, accountRepository, errorLog),
+      repository,
+      errorLog,
+    );
   }
+
+  test('sans compte connecté, les images attendent la reconnexion', () async {
+    await repository.save(_unpublished('abandoned', const Duration(hours: 25)));
+    await accountRepository.delete(ImageHostKind.dropbox);
+    final gateway = FakeImageHostGateway();
+
+    final result = await build(gateway)(const NoParams());
+
+    expect(result.right, 0);
+    expect(gateway.deleteCalls, isEmpty);
+    expect(await repository.getById('abandoned'), isNotNull);
+  });
 
   test('supprime chez l\'hébergeur les images abandonnées, puis oublie leur envoi', () async {
     await repository.save(_unpublished('abandoned', const Duration(hours: 25)));

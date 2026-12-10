@@ -16,12 +16,12 @@ final disconnectImageHostUsecaseProvider = Provider<DisconnectImageHostUsecase>(
   return DisconnectImageHostUsecase(ref.read(imageHostAccountRepositoryProvider), ref.read(errorLogRepositoryProvider));
 });
 
-/// Oublie le compte de l'utilisateur chez un hébergeur d'images, et son jeton.
+/// Oublie le compte de l'utilisateur chez un hébergeur d'images, et ses jetons.
 ///
-/// L'utilisateur doit pouvoir retirer à tout moment l'accès qu'il a donné à l'app. Les images déjà envoyées restent
-/// supprimables : leur suppression passe par leur code de suppression, pas par le jeton, si bien qu'un post supprimé
-/// après la déconnexion disparaît quand même chez l'hébergeur. Retirer l'autorisation côté hébergeur se fait depuis
-/// la page du compte, que l'app propose à côté.
+/// L'utilisateur doit pouvoir retirer à tout moment l'accès qu'il a donné à l'app. L'hébergeur demande un jeton pour
+/// supprimer une image : les envois restent donc gardés, et les images des posts supprimés après la déconnexion ne
+/// partent de chez l'hébergeur qu'une fois l'utilisateur reconnecté. Retirer l'autorisation côté hébergeur se fait
+/// depuis la page du compte, que l'app propose à côté.
 class DisconnectImageHostUsecase extends Usecase<DisconnectImageHostParams, DisconnectImageHostFailure, void> {
   /// Crée un [DisconnectImageHostUsecase].
   DisconnectImageHostUsecase(this._accountRepository, this._errorLogRepository);

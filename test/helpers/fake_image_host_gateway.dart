@@ -6,7 +6,7 @@ import 'package:bedbug/infra/resources/content/content/media_file_format.enum.da
 import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_account.value_object.dart';
 import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_kind.enum.dart';
 
-/// Faux hébergeur Imgur, en mémoire, pour tester les use cases sans réseau ni page de connexion.
+/// Faux hébergeur Dropbox, en mémoire, pour tester les use cases sans réseau ni page de connexion.
 ///
 /// Ses réglages sont modifiables en cours de test, pour simuler un hébergeur qui tombe puis revient entre deux
 /// lancements de l'app.
@@ -65,7 +65,7 @@ class FakeImageHostGateway implements ImageHostGateway {
 
   @override
   ImageHostKind get kind {
-    return ImageHostKind.imgur;
+    return ImageHostKind.dropbox;
   }
 
   @override
@@ -83,12 +83,31 @@ class FakeImageHostGateway implements ImageHostGateway {
 
   @override
   Uri signUpUrl() {
-    return Uri.parse('https://imgur.com/register');
+    return Uri.parse('https://www.dropbox.com/register');
   }
 
   @override
   Uri accountUrl(ImageHostAccount account) {
-    return Uri.parse('https://imgur.com/user/${account.username}/posts');
+    return Uri.parse('https://www.dropbox.com/home');
+  }
+
+  /// Raison de l'échec de [refresh], `null` pour qu'il réussisse.
+  ImageHostErrorReason? refreshError;
+
+  /// Comptes reçus par [refresh], dans l'ordre, échecs compris.
+  final List<ImageHostAccount> refreshCalls = [];
+
+  @override
+  Future<ImageHostAccount> refresh(ImageHostAccount account) async {
+    refreshCalls.add(account);
+    final error = outage ?? refreshError;
+    if (error != null) {
+      throw ImageHostException('FakeImageHostGateway', 'échec simulé', reason: error);
+    }
+    return account.copyWith(
+      accessToken: 'refreshed-${refreshCalls.length}',
+      accessTokenExpiresAt: DateTime.now().add(const Duration(hours: 4)),
+    );
   }
 
   @override
@@ -109,11 +128,11 @@ class FakeImageHostGateway implements ImageHostGateway {
     }
     final handle = 'delete-${uploadCalls.length}';
     hostedHandles.add(handle);
-    return HostedImage(url: 'https://i.imgur.com/${uploadCalls.length}.${format.extension}', deleteHandle: handle);
+    return HostedImage(url: 'https://dl.dropboxusercontent.com/${uploadCalls.length}.${format.extension}', deleteHandle: handle);
   }
 
   @override
-  Future<void> delete(String deleteHandle) async {
+  Future<void> delete(ImageHostAccount account, String deleteHandle) async {
     deleteCalls.add(deleteHandle);
     final error = outage ?? deleteErrors[deleteHandle];
     if (error != null) {

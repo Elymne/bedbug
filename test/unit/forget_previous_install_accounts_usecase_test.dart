@@ -13,10 +13,12 @@ import '../helpers/fake_error_log_repository.dart';
 
 void main() {
   final account = ImageHostAccount(
-    kind: ImageHostKind.imgur,
+    kind: ImageHostKind.dropbox,
     accountId: '42',
     username: 'bedbug',
     accessToken: 'secret-token',
+    accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+    refreshToken: 'refresh-token',
     expiresAt: DateTime.fromMillisecondsSinceEpoch(1800000000000),
   );
 
@@ -29,7 +31,7 @@ void main() {
   /// - [preferences] : préférences de l'installation en cours.
   void arrange(Map<String, Object> preferences) {
     FlutterSecureStorage.setMockInitialValues({
-      'image_host_account.0': ImageHostAccountSecureStorageMapper.toValue(account),
+      'image_host_account.1': ImageHostAccountSecureStorageMapper.toValue(account),
     });
     SharedPreferences.setMockInitialValues(preferences);
     accountRepository = SecureStorageImageHostAccountRepository(const FlutterSecureStorage());

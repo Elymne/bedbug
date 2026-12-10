@@ -39,6 +39,16 @@ abstract class ImageHostGateway {
   /// - [account] : compte de l'utilisateur chez cet hébergeur.
   Uri accountUrl(ImageHostAccount account);
 
+  /// Retourne [account] avec un nouveau jeton d'accès, obtenu grâce à son jeton de renouvellement.
+  ///
+  /// Le jeton d'accès ne vit que quelques heures : il est renouvelé sans rien demander à l'utilisateur, tant que
+  /// l'hébergeur accepte le jeton de renouvellement. Lève une `ImageHostException` : `unauthorized` si l'utilisateur
+  /// a retiré l'accès de l'app et doit se reconnecter, `network` ou `rateLimited` si l'hébergeur ne peut pas
+  /// répondre.
+  ///
+  /// - [account] : compte dont le jeton d'accès a expiré ou va expirer.
+  Future<ImageHostAccount> refresh(ImageHostAccount account);
+
   /// Vérifie auprès de l'hébergeur qu'il accepte encore le jeton de [account].
   ///
   /// Un jeton peut être retiré avant sa date d'expiration, par exemple quand l'utilisateur retire l'accès de l'app
@@ -58,14 +68,16 @@ abstract class ImageHostGateway {
   /// - [format] : format vérifié de l'image.
   Future<HostedImage> upload(ImageHostAccount account, Uint8List bytes, MediaFileFormat format);
 
-  /// Supprime chez l'hébergeur l'image identifiée par [deleteHandle].
+  /// Supprime chez l'hébergeur l'image identifiée par [deleteHandle], depuis le compte [account].
   ///
-  /// Ne demande pas de jeton : la suppression d'un post doit aboutir même quand l'utilisateur n'est plus connecté.
-  /// Une image déjà absente chez l'hébergeur compte comme supprimée. Lève une `ImageHostException` si l'hébergeur
-  /// refuse ou ne répond pas.
+  /// L'hébergeur demande le jeton du compte qui a envoyé l'image : une image envoyée pendant que l'utilisateur était
+  /// connecté ne peut plus être supprimée une fois son compte oublié, jusqu'à ce qu'il se reconnecte. Une image déjà
+  /// absente chez l'hébergeur compte comme supprimée. Lève une `ImageHostException` si l'hébergeur refuse ou ne
+  /// répond pas.
   ///
+  /// - [account] : compte de l'utilisateur, avec un jeton encore valide.
   /// - [deleteHandle] : code de suppression rendu par [upload].
-  Future<void> delete(String deleteHandle);
+  Future<void> delete(ImageHostAccount account, String deleteHandle);
 }
 
 /// Image déposée chez un hébergeur.
@@ -81,8 +93,8 @@ class HostedImage extends ValueObject {
 
   /// Code de suppression donné par l'hébergeur.
   ///
-  /// Secret : quiconque le possède peut supprimer l'image. Il reste sur l'appareil de l'auteur, n'est jamais transmis
-  /// aux pairs, et n'apparaît pas dans [toString].
+  /// Gardé pour soi : chez certains hébergeurs, il suffit à supprimer l'image. Il reste sur l'appareil de
+  /// l'auteur, n'est jamais transmis aux pairs, et n'apparaît pas dans [toString].
   final String deleteHandle;
 
   /// Deux images sont égales quand leur adresse et leur code de suppression le sont.

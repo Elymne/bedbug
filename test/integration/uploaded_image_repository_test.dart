@@ -43,7 +43,7 @@ Future<void> _insertContent(AppDatabase database, String id) async {
       );
 }
 
-/// Crée un envoi chez Imgur.
+/// Crée un envoi chez Dropbox.
 ///
 /// - [id] : identifiant de l'envoi.
 /// - [uploadedAt] : date de l'envoi.
@@ -52,8 +52,8 @@ UploadedImage _image(String id, DateTime uploadedAt) {
     id: id,
     createdAt: uploadedAt,
     updatedAt: uploadedAt,
-    kind: ImageHostKind.imgur,
-    url: 'https://i.imgur.com/$id.png',
+    kind: ImageHostKind.dropbox,
+    url: 'https://dl.dropboxusercontent.com/$id.png',
     deleteHandle: 'delete-$id',
   );
 }

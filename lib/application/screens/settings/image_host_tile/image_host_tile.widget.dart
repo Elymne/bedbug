@@ -37,7 +37,7 @@ class ImageHostTile extends ConsumerWidget {
   /// - [kind] : hébergeur nommé.
   static String nameOf(AppLocalizations l10n, ImageHostKind kind) {
     return switch (kind) {
-      ImageHostKind.imgur => l10n.imageHostImgurName,
+      ImageHostKind.dropbox => l10n.imageHostDropboxName,
     };
   }
 

@@ -24,6 +24,9 @@ import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.entity.dart';
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.repository.dart';
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.repository.drift.dart';
+import 'package:bedbug/logic/services/image_host/get_usable_image_host_account/get_usable_image_host_account.failure.dart';
+import 'package:bedbug/logic/services/image_host/get_usable_image_host_account/get_usable_image_host_account.params.dart';
+import 'package:bedbug/logic/services/image_host/get_usable_image_host_account/get_usable_image_host_account.service.dart';
 import 'package:bedbug/logic/usecases/image_host/upload_image/upload_image.failure.dart';
 import 'package:bedbug/logic/usecases/image_host/upload_image/upload_image.params.dart';
 
@@ -34,6 +37,7 @@ final uploadImageUsecaseProvider = Provider<UploadImageUsecase>((ref) {
   return UploadImageUsecase(
     ref.read(imageHostRegistryProvider),
     ref.read(imageHostAccountRepositoryProvider),
+    ref.read(getUsableImageHostAccountServiceProvider),
     ref.read(photoPickerGatewayProvider),
     ref.read(imageSanitizerGatewayProvider),
     ref.read(uploadedImageRepositoryProvider),
@@ -54,6 +58,7 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
   UploadImageUsecase(
     this._registry,
     this._accountRepository,
+    this._getUsableAccountService,
     this._photoPickerGateway,
     this._imageSanitizerGateway,
     this._uploadedImageRepository,
@@ -65,6 +70,9 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
 
   /// Repository des comptes d'hébergeur, gardés chiffrés.
   final ImageHostAccountRepository _accountRepository;
+
+  /// Compte de l'utilisateur, avec un jeton d'accès renouvelé si besoin.
+  final GetUsableImageHostAccountService _getUsableAccountService;
 
   /// Galerie du téléphone.
   final PhotoPickerGateway _photoPickerGateway;
@@ -79,20 +87,14 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
   final ErrorLogRepository _errorLogRepository;
 
   /// Vérifie le compte avant d'ouvrir la galerie : l'utilisateur n'a pas à choisir une photo qui ne pourra pas
-  /// partir.
+  /// partir. Le compte est relu après le choix de la photo : l'utilisateur a pu rester assez longtemps dans la galerie
+  /// pour que le jeton d'accès expire entre-temps.
   @override
   Future<Either<UploadImageFailure, UploadedImage>> call(UploadImageParams params) async {
     try {
-      final gateway = _registry.of(params.kind);
-      if (!gateway.isAvailable()) {
-        return const Left(UploadImageFailure.unavailable);
-      }
-      final account = await _accountRepository.get(params.kind);
-      if (account == null) {
-        return const Left(UploadImageFailure.notConnected);
-      }
-      if (ImageHostAccount.isExpired(account.expiresAt, DateTime.now())) {
-        return const Left(UploadImageFailure.reconnectionRequired);
+      final serviceParams = GetUsableImageHostAccountParams(kind: params.kind);
+      if ((await _getUsableAccountService(serviceParams)).left case final failure?) {
+        return Left(_failureOf(failure));
       }
 
       final picked = await _photoPickerGateway.pick();
@@ -104,6 +106,12 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
         return const Left(UploadImageFailure.unreadableImage);
       }
 
+      final usable = await _getUsableAccountService(serviceParams);
+      if (usable.left case final failure?) {
+        return Left(_failureOf(failure));
+      }
+      final account = usable.right!;
+      final gateway = _registry.of(params.kind);
       final HostedImage hosted;
       try {
         hosted = await gateway.upload(account, prepared.bytes, prepared.format);
@@ -113,7 +121,7 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
         }
         rethrow;
       }
-      return await _keep(gateway, hosted);
+      return await _keep(gateway, account, hosted);
     } on PhotoPickerException catch (error, stackTrace) {
       AppLogger.error('UploadImageUsecase', error, stackTrace);
       return Left(error.isAccessDenied ? UploadImageFailure.accessDenied : UploadImageFailure.unreadableImage);
@@ -141,6 +149,23 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
       await _errorLogRepository.record(source: 'UploadImageUsecase', error: error, stackTrace: stackTrace);
       return const Left(UploadImageFailure.unknown);
     }
+  }
+
+  /// Traduit l'échec [failure] de la lecture du compte en échec de l'envoi.
+  ///
+  /// - [failure] : échec rendu par le [GetUsableImageHostAccountService].
+  UploadImageFailure _failureOf(GetUsableImageHostAccountFailure failure) {
+    return switch (failure) {
+      GetUsableImageHostAccountFailure.unavailable => UploadImageFailure.unavailable,
+      GetUsableImageHostAccountFailure.notConnected => UploadImageFailure.notConnected,
+      GetUsableImageHostAccountFailure.reconnectionRequired => UploadImageFailure.reconnectionRequired,
+      GetUsableImageHostAccountFailure.network => UploadImageFailure.network,
+      GetUsableImageHostAccountFailure.rateLimited => UploadImageFailure.rateLimited,
+      GetUsableImageHostAccountFailure.hostError => UploadImageFailure.hostError,
+      GetUsableImageHostAccountFailure.invalidData => UploadImageFailure.storageError,
+      GetUsableImageHostAccountFailure.storageError => UploadImageFailure.storageError,
+      GetUsableImageHostAccountFailure.unknown => UploadImageFailure.unknown,
+    };
   }
 
   /// Marque [account] comme expiré : l'hébergeur vient de refuser son jeton, avant la date prévue.
@@ -187,8 +212,13 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
   /// plus rien ne permettrait de la supprimer. Si ce retrait échoue aussi, elle y reste, et l'erreur est journalisée.
   ///
   /// - [gateway] : hébergeur qui a reçu la photo.
+  /// - [account] : compte qui a envoyé la photo.
   /// - [hosted] : photo déposée chez l'hébergeur.
-  Future<Either<UploadImageFailure, UploadedImage>> _keep(ImageHostGateway gateway, HostedImage hosted) async {
+  Future<Either<UploadImageFailure, UploadedImage>> _keep(
+    ImageHostGateway gateway,
+    ImageHostAccount account,
+    HostedImage hosted,
+  ) async {
     final now = DateTime.now();
     final image = UploadedImage(
       id: UuidX.generate(),
@@ -203,7 +233,7 @@ class UploadImageUsecase extends Usecase<UploadImageParams, UploadImageFailure, 
       return Right(image);
     } catch (_) {
       try {
-        await gateway.delete(hosted.deleteHandle);
+        await gateway.delete(account, hosted.deleteHandle);
       } on ImageHostException catch (deleteError, stackTrace) {
         AppLogger.error('UploadImageUsecase', deleteError, stackTrace);
       }

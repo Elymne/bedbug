@@ -1,11 +1,11 @@
 import 'package:bedbug/infra/gateways/image_host/image_host/image_host.gateway.dart';
-import 'package:bedbug/infra/gateways/image_host/image_host/image_host.gateway.imgur.dart';
+import 'package:bedbug/infra/gateways/image_host/image_host/image_host.gateway.dropbox.dart';
 import 'package:bedbug/infra/resources/image_host/image_host_account/image_host_kind.enum.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider du [ImageHostRegistry], qui réunit une implémentation par hébergeur.
 final imageHostRegistryProvider = Provider<ImageHostRegistry>((ref) {
-  return ImageHostRegistry([ref.read(imgurImageHostGatewayProvider)]);
+  return ImageHostRegistry([ref.read(dropboxImageHostGatewayProvider)]);
 });
 
 /// Ensemble des hébergeurs d'images connus de l'app, une implémentation de [ImageHostGateway] par [ImageHostKind].

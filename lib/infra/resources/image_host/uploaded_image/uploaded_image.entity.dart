@@ -34,8 +34,8 @@ class UploadedImage extends Entity {
 
   /// Code de suppression donné par l'hébergeur.
   ///
-  /// Secret : quiconque le possède peut supprimer l'image. Il reste sur l'appareil de l'auteur, n'est jamais transmis
-  /// aux pairs, et n'apparaît pas dans [toString].
+  /// Gardé pour soi : chez certains hébergeurs, il suffit à supprimer l'image. Il reste sur l'appareil de
+  /// l'auteur, n'est jamais transmis aux pairs, et n'apparaît pas dans [toString].
   final String deleteHandle;
 
   /// Contenu publié avec l'image, `null` tant qu'il n'est pas publié.

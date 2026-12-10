@@ -5,6 +5,7 @@ import 'package:bedbug/core/config/app_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() async {
@@ -16,6 +17,9 @@ void main() async {
 
   // * Importe un fichier JSON de config en fonction de l'environnement.
   await AppConfig.init();
+
+  // * Variables d'environnement du fichier `.env` (App key Dropbox). Absentes : les fonctions concernées sont grisées.
+  await dotenv.load(isOptional: true);
 
   // * Je veux rendre la topbar de l'os opaque.
   SystemChrome.setSystemUIOverlayStyle(appSystemUiOverlayStyle);

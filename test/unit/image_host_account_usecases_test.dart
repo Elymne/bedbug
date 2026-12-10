@@ -16,15 +16,17 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_error_log_repository.dart';
 import '../helpers/fake_image_host_gateway.dart';
 
-/// Crée un compte Imgur expirant à [expiresAt].
+/// Crée un compte Dropbox expirant à [expiresAt].
 ///
 /// - [expiresAt] : date d'expiration du jeton.
 ImageHostAccount _account(DateTime expiresAt) {
   return ImageHostAccount(
-    kind: ImageHostKind.imgur,
+    kind: ImageHostKind.dropbox,
     accountId: '42',
     username: 'bedbug',
     accessToken: 'secret-token',
+    accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+    refreshToken: 'refresh-token',
     expiresAt: expiresAt,
   );
 }
@@ -44,23 +46,23 @@ void main() {
   group('ConnectImageHostUsecase', () {
     /// Crée le use case sur un registre réduit à [gateway].
     ///
-    /// - [gateway] : faux hébergeur Imgur.
+    /// - [gateway] : faux hébergeur Dropbox.
     ConnectImageHostUsecase build(FakeImageHostGateway gateway) {
       return ConnectImageHostUsecase(ImageHostRegistry([gateway]), accountRepository, FakeErrorLogRepository());
     }
 
     test('garde le compte auquel l\'utilisateur s\'est connecté', () async {
       final result = await build(FakeImageHostGateway(connectedAccount: validAccount))(
-        const ConnectImageHostParams(kind: ImageHostKind.imgur),
+        const ConnectImageHostParams(kind: ImageHostKind.dropbox),
       );
 
       expect(result.right, validAccount);
-      expect(await accountRepository.get(ImageHostKind.imgur), validAccount);
+      expect(await accountRepository.get(ImageHostKind.dropbox), validAccount);
     });
 
     test('n\'ouvre pas la page d\'un hébergeur indisponible dans ce build', () async {
       final result = await build(FakeImageHostGateway(isAvailableInBuild: false, connectedAccount: validAccount))(
-        const ConnectImageHostParams(kind: ImageHostKind.imgur),
+        const ConnectImageHostParams(kind: ImageHostKind.dropbox),
       );
 
       expect(result.left, ConnectImageHostFailure.unavailable);
@@ -69,7 +71,7 @@ void main() {
 
     test('signale une page fermée sans rien garder', () async {
       final result = await build(FakeImageHostGateway(connectError: ImageHostErrorReason.cancelled))(
-        const ConnectImageHostParams(kind: ImageHostKind.imgur),
+        const ConnectImageHostParams(kind: ImageHostKind.dropbox),
       );
 
       expect(result.left, ConnectImageHostFailure.cancelled);
@@ -89,7 +91,7 @@ void main() {
 
       expect(hosts.single.account, isNull);
       expect(hosts.single.accountUrl, isNull);
-      expect(hosts.single.signUpUrl, Uri.parse('https://imgur.com/register'));
+      expect(hosts.single.signUpUrl, Uri.parse('https://www.dropbox.com/register'));
     });
 
     test('présente le compte associé, et signale qu\'il faut se reconnecter une fois expiré', () async {
@@ -103,7 +105,7 @@ void main() {
       final host = (await usecase(const NoParams())).right!.single;
 
       expect(host.account?.username, 'bedbug');
-      expect(host.accountUrl, Uri.parse('https://imgur.com/user/bedbug/posts'));
+      expect(host.accountUrl, Uri.parse('https://www.dropbox.com/home'));
       expect(host.isExpired, isTrue);
     });
   });
@@ -112,10 +114,10 @@ void main() {
     await accountRepository.save(validAccount);
 
     final result = await DisconnectImageHostUsecase(accountRepository, FakeErrorLogRepository())(
-      const DisconnectImageHostParams(kind: ImageHostKind.imgur),
+      const DisconnectImageHostParams(kind: ImageHostKind.dropbox),
     );
 
     expect(result.isSuccess, isTrue);
-    expect(await accountRepository.get(ImageHostKind.imgur), isNull);
+    expect(await accountRepository.get(ImageHostKind.dropbox), isNull);
   });
 }

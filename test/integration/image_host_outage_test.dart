@@ -29,21 +29,21 @@ import '../helpers/drift_test_helper.dart';
 import '../helpers/fake_image_host_gateway.dart';
 import '../helpers/fake_photo_gateways.dart';
 
-/// Parcours complets d'une photo (envoi, publication, suppression, purge) quand Imgur est indisponible pendant un
-/// moment : panne réseau sur plusieurs démarrages, quota dépassé, build sans identifiant Imgur.
+/// Parcours complets d'une photo (envoi, publication, suppression, purge) quand Dropbox est indisponible pendant un
+/// moment : panne réseau sur plusieurs démarrages, quota dépassé, build sans identifiant Dropbox.
 ///
 /// Chaque appel de la purge représente un démarrage de l'app. La règle vérifiée partout : une photo qui ne sert plus
-/// finit toujours supprimée chez Imgur, et son envoi n'est oublié qu'après.
+/// finit toujours supprimée chez Dropbox, et son envoi n'est oublié qu'après.
 void main() {
   late ProviderContainer container;
-  late FakeImageHostGateway imgur;
+  late FakeImageHostGateway dropbox;
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    imgur = FakeImageHostGateway();
+    dropbox = FakeImageHostGateway();
     container = createTestContainer(
       overrides: [
-        imageHostRegistryProvider.overrideWithValue(ImageHostRegistry([imgur])),
+        imageHostRegistryProvider.overrideWithValue(ImageHostRegistry([dropbox])),
         photoPickerGatewayProvider.overrideWithValue(FakePhotoPickerGateway(photo: fakeJpeg(1))),
         imageSanitizerGatewayProvider.overrideWithValue(FakeImageSanitizerGateway()),
       ],
@@ -52,10 +52,12 @@ void main() {
         .read(imageHostAccountRepositoryProvider)
         .save(
           ImageHostAccount(
-            kind: ImageHostKind.imgur,
+            kind: ImageHostKind.dropbox,
             accountId: '42',
             username: 'bedbug',
             accessToken: 'secret-token',
+            accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+            refreshToken: 'refresh-token',
             expiresAt: DateTime.now().add(const Duration(days: 10)),
           ),
         );
@@ -65,9 +67,11 @@ void main() {
     container.dispose();
   });
 
-  /// Envoie une photo chez Imgur, comme depuis le formulaire, et retourne l'envoi.
+  /// Envoie une photo chez Dropbox, comme depuis le formulaire, et retourne l'envoi.
   Future<UploadedImage> upload() async {
-    final result = await container.read(uploadImageUsecaseProvider)(const UploadImageParams(kind: ImageHostKind.imgur));
+    final result = await container.read(uploadImageUsecaseProvider)(
+      const UploadImageParams(kind: ImageHostKind.dropbox),
+    );
     return result.right!;
   }
 
@@ -98,7 +102,7 @@ void main() {
     return id;
   }
 
-  /// Publie un contenu avec une photo, puis le supprime : sa photo doit partir de chez Imgur.
+  /// Publie un contenu avec une photo, puis le supprime : sa photo doit partir de chez Dropbox.
   ///
   /// - [id] : identifiant du contenu.
   Future<UploadedImage> publishThenDelete(String id) async {
@@ -133,39 +137,39 @@ void main() {
     );
   }
 
-  test('un post supprimé pendant une panne de plusieurs jours perd sa photo au retour d\'Imgur', () async {
+  test('un post supprimé pendant une panne de plusieurs jours perd sa photo au retour d\'Dropbox', () async {
     final image = await publishThenDelete('post');
-    imgur.outage = ImageHostErrorReason.network;
+    dropbox.outage = ImageHostErrorReason.network;
 
     for (var day = 0; day < 3; day++) {
       expect(await startApp(), 0);
       expect(await isTracked(image), isTrue, reason: 'jour $day : la trace survit à la panne');
     }
-    expect(imgur.hostedHandles, [image.deleteHandle]);
+    expect(dropbox.hostedHandles, [image.deleteHandle]);
 
-    imgur.outage = null;
+    dropbox.outage = null;
     expect(await startApp(), 1);
-    expect(imgur.hostedHandles, isEmpty);
+    expect(dropbox.hostedHandles, isEmpty);
     expect(await isTracked(image), isFalse);
 
-    final callsAfterRecovery = imgur.deleteCalls.length;
+    final callsAfterRecovery = dropbox.deleteCalls.length;
     expect(await startApp(), 0);
-    expect(imgur.deleteCalls, hasLength(callsAfterRecovery), reason: 'une photo supprimée n\'est plus redemandée');
+    expect(dropbox.deleteCalls, hasLength(callsAfterRecovery), reason: 'une photo supprimée n\'est plus redemandée');
   });
 
   test('pendant la panne, un démarrage ne tente qu\'une suppression, quel que soit le nombre de photos', () async {
     final images = [
       for (final id in ['a', 'b', 'c']) await publishThenDelete(id),
     ];
-    imgur.outage = ImageHostErrorReason.network;
+    dropbox.outage = ImageHostErrorReason.network;
 
     await startApp();
     await startApp();
 
-    expect(imgur.deleteCalls, hasLength(2));
-    imgur.outage = null;
+    expect(dropbox.deleteCalls, hasLength(2));
+    dropbox.outage = null;
     expect(await startApp(), 3);
-    expect(imgur.hostedHandles, isEmpty);
+    expect(dropbox.hostedHandles, isEmpty);
     for (final image in images) {
       expect(await isTracked(image), isFalse);
     }
@@ -174,15 +178,15 @@ void main() {
   test('un quota dépassé pendant un moment repousse les suppressions sans en perdre', () async {
     final first = await publishThenDelete('a');
     final second = await publishThenDelete('b');
-    imgur.outage = ImageHostErrorReason.rateLimited;
+    dropbox.outage = ImageHostErrorReason.rateLimited;
 
     expect(await startApp(), 0);
     expect(await isTracked(first), isTrue);
     expect(await isTracked(second), isTrue);
 
-    imgur.outage = null;
+    dropbox.outage = null;
     expect(await startApp(), 2);
-    expect(imgur.hostedHandles, isEmpty);
+    expect(dropbox.hostedHandles, isEmpty);
   });
 
   test('une panne qui commence en pleine purge laisse le reste au démarrage suivant', () async {
@@ -193,59 +197,63 @@ void main() {
     await age(first, const Duration(hours: 3));
     await age(second, const Duration(hours: 2));
     await age(third, const Duration(hours: 1));
-    imgur.deleteErrors[second.deleteHandle] = ImageHostErrorReason.network;
+    dropbox.deleteErrors[second.deleteHandle] = ImageHostErrorReason.network;
 
     expect(await startApp(), 1);
     expect(await isTracked(first), isFalse);
     expect(await isTracked(second), isTrue);
     expect(await isTracked(third), isTrue);
-    expect(imgur.deleteCalls, isNot(contains(third.deleteHandle)), reason: 'Imgur injoignable : inutile d\'insister');
+    expect(
+      dropbox.deleteCalls,
+      isNot(contains(third.deleteHandle)),
+      reason: 'Dropbox injoignable : inutile d\'insister',
+    );
 
-    imgur.deleteErrors.clear();
+    dropbox.deleteErrors.clear();
     expect(await startApp(), 2);
-    expect(imgur.hostedHandles, isEmpty);
+    expect(dropbox.hostedHandles, isEmpty);
   });
 
-  test('une photo qu\'Imgur refuse de supprimer n\'empêche pas la suppression des autres', () async {
+  test('une photo qu\'Dropbox refuse de supprimer n\'empêche pas la suppression des autres', () async {
     final refused = await publishThenDelete('a');
     final deleted = await publishThenDelete('b');
-    imgur.deleteErrors[refused.deleteHandle] = ImageHostErrorReason.unknown;
+    dropbox.deleteErrors[refused.deleteHandle] = ImageHostErrorReason.unknown;
 
     expect(await startApp(), 1);
     expect(await isTracked(refused), isTrue, reason: 'réessayée au prochain démarrage');
     expect(await isTracked(deleted), isFalse);
   });
 
-  test('un build sans identifiant Imgur garde les suppressions pour un build qui en a un', () async {
+  test('un build sans identifiant Dropbox garde les suppressions pour un build qui en a un', () async {
     final image = await publishThenDelete('post');
-    imgur.isAvailableInBuild = false;
+    dropbox.isAvailableInBuild = false;
 
     expect(await startApp(), 0);
-    expect(imgur.deleteCalls, isEmpty);
+    expect(dropbox.deleteCalls, isEmpty);
     expect(await isTracked(image), isTrue);
 
-    imgur.isAvailableInBuild = true;
+    dropbox.isAvailableInBuild = true;
     expect(await startApp(), 1);
-    expect(imgur.hostedHandles, isEmpty);
+    expect(dropbox.hostedHandles, isEmpty);
   });
 
   test('une photo publiée reste en ligne pendant et après la panne', () async {
     final image = await upload();
     await publish('post', image);
     await age(image, const Duration(days: 3));
-    imgur.outage = ImageHostErrorReason.network;
+    dropbox.outage = ImageHostErrorReason.network;
 
     expect(await startApp(), 0);
-    imgur.outage = null;
+    dropbox.outage = null;
     expect(await startApp(), 0);
 
-    expect(imgur.deleteCalls, isEmpty);
-    expect(imgur.hostedHandles, [image.deleteHandle]);
+    expect(dropbox.deleteCalls, isEmpty);
+    expect(dropbox.hostedHandles, [image.deleteHandle]);
   });
 
   test('une photo retirée du formulaire pendant la panne est supprimée plus tard par la purge', () async {
     final image = await upload();
-    imgur.outage = ImageHostErrorReason.network;
+    dropbox.outage = ImageHostErrorReason.network;
 
     final result = await container.read(removeUploadedImageUsecaseProvider)(
       RemoveUploadedImageParams(uploadedImageId: image.id),
@@ -253,27 +261,29 @@ void main() {
     expect(result.isSuccess, isTrue, reason: 'le retrait aboutit pour l\'utilisateur');
     expect(await isTracked(image), isTrue);
 
-    imgur.outage = null;
+    dropbox.outage = null;
     expect(await startApp(), 0, reason: 'pas encore abandonnée : l\'utilisateur peut revenir sur son formulaire');
 
     await age(image, const Duration(hours: 25));
     expect(await startApp(), 1);
-    expect(imgur.hostedHandles, isEmpty);
+    expect(dropbox.hostedHandles, isEmpty);
   });
 
-  test('une photo retirée du formulaire quand Imgur répond est supprimée tout de suite', () async {
+  test('une photo retirée du formulaire quand Dropbox répond est supprimée tout de suite', () async {
     final image = await upload();
 
     await container.read(removeUploadedImageUsecaseProvider)(RemoveUploadedImageParams(uploadedImageId: image.id));
 
-    expect(imgur.hostedHandles, isEmpty);
+    expect(dropbox.hostedHandles, isEmpty);
     expect(await isTracked(image), isFalse);
   });
 
   test('une photo envoyée pendant la panne n\'est pas gardée', () async {
-    imgur.outage = ImageHostErrorReason.network;
+    dropbox.outage = ImageHostErrorReason.network;
 
-    final result = await container.read(uploadImageUsecaseProvider)(const UploadImageParams(kind: ImageHostKind.imgur));
+    final result = await container.read(uploadImageUsecaseProvider)(
+      const UploadImageParams(kind: ImageHostKind.dropbox),
+    );
 
     expect(result.left, UploadImageFailure.network);
     expect(await container.read(uploadedImageRepositoryProvider).getOrphans(DateTime.now()), isEmpty);

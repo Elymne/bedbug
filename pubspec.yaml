@@ -49,9 +49,13 @@ dependencies:
   perfect_freehand: ^2.5.2+1
   flutter_svg: ^2.3.2
   flutter_web_auth_2: ^6.1.0
+  # SHA-256 du défi PKCE, pour la connexion OAuth chez Dropbox.
+  crypto: ^3.0.7
   flutter_secure_storage: ^11.2.0
   image_picker: ^1.2.4
   flutter_image_compress: ^2.5.1
+  # Variables d'environnement du fichier `.env` (App key Dropbox).
+  flutter_dotenv: ^6.0.2
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +76,8 @@ flutter:
     # Public Suffix List de Mozilla (MPL 2.0), pour refuser les règles de
     # domaine trop larges (`co.uk`, `github.io`). Voir `PublicSuffixGateway`.
     - assets/data/
+    # Variables d'environnement, ignorées par git : copier `.env.example` en `.env` avant de lancer l'app.
+    - .env
 
   fonts:
     - family: DynaPuff

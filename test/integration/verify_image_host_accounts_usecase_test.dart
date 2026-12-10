@@ -15,17 +15,19 @@ import '../helpers/fake_image_host_gateway.dart';
 /// Vérification des comptes auprès de leur hébergeur : seul un refus explicite du jeton marque un compte expiré.
 void main() {
   late ProviderContainer container;
-  late FakeImageHostGateway imgur;
+  late FakeImageHostGateway dropbox;
 
-  /// Compte Imgur dont le jeton expire dans [validFor].
+  /// Compte Dropbox dont le jeton expire dans [validFor].
   ///
   /// - [validFor] : temps restant avant l'expiration, négatif pour un jeton déjà expiré.
   ImageHostAccount account({Duration validFor = const Duration(days: 10)}) {
     return ImageHostAccount(
-      kind: ImageHostKind.imgur,
+      kind: ImageHostKind.dropbox,
       accountId: '42',
       username: 'bedbug',
       accessToken: 'secret-token',
+      accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+      refreshToken: 'refresh-token',
       expiresAt: DateTime.fromMillisecondsSinceEpoch(DateTime.now().add(validFor).millisecondsSinceEpoch),
     );
   }
@@ -36,17 +38,17 @@ void main() {
     return result.right!;
   }
 
-  /// Retourne le compte Imgur gardé sur l'appareil.
+  /// Retourne le compte Dropbox gardé sur l'appareil.
   Future<ImageHostAccount?> storedAccount() {
-    return container.read(imageHostAccountRepositoryProvider).get(ImageHostKind.imgur);
+    return container.read(imageHostAccountRepositoryProvider).get(ImageHostKind.dropbox);
   }
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
-    imgur = FakeImageHostGateway();
+    dropbox = FakeImageHostGateway();
     container = createTestContainer(
       overrides: [
-        imageHostRegistryProvider.overrideWithValue(ImageHostRegistry([imgur])),
+        imageHostRegistryProvider.overrideWithValue(ImageHostRegistry([dropbox])),
       ],
     );
   });
@@ -61,12 +63,12 @@ void main() {
 
     expect(await verify(), 0);
     expect(await storedAccount(), saved);
-    expect(imgur.verifyCalls, hasLength(1));
+    expect(dropbox.verifyCalls, hasLength(1));
   });
 
   test('un jeton refusé avant sa date marque le compte expiré, en gardant son pseudo', () async {
     await container.read(imageHostAccountRepositoryProvider).save(account());
-    imgur.verifyError = ImageHostErrorReason.unauthorized;
+    dropbox.verifyError = ImageHostErrorReason.unauthorized;
 
     expect(await verify(), 1);
     final stored = await storedAccount();
@@ -78,7 +80,7 @@ void main() {
     test('une panne (${reason.name}) ne déconnecte pas l\'utilisateur', () async {
       final saved = account();
       await container.read(imageHostAccountRepositoryProvider).save(saved);
-      imgur.verifyError = reason;
+      dropbox.verifyError = reason;
 
       expect(await verify(), 0);
       expect(await storedAccount(), saved);
@@ -89,15 +91,15 @@ void main() {
     await container.read(imageHostAccountRepositoryProvider).save(account(validFor: const Duration(days: -1)));
 
     expect(await verify(), 0);
-    expect(imgur.verifyCalls, isEmpty);
+    expect(dropbox.verifyCalls, isEmpty);
   });
 
-  test('sans compte, ou dans un build sans identifiant Imgur, rien n\'est vérifié', () async {
+  test('sans compte, ou dans un build sans identifiant Dropbox, rien n\'est vérifié', () async {
     expect(await verify(), 0);
 
     await container.read(imageHostAccountRepositoryProvider).save(account());
-    imgur.isAvailableInBuild = false;
+    dropbox.isAvailableInBuild = false;
     expect(await verify(), 0);
-    expect(imgur.verifyCalls, isEmpty);
+    expect(dropbox.verifyCalls, isEmpty);
   });
 }

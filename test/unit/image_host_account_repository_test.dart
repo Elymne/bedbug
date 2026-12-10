@@ -9,10 +9,12 @@ void main() {
   late SecureStorageImageHostAccountRepository repository;
 
   final account = ImageHostAccount(
-    kind: ImageHostKind.imgur,
+    kind: ImageHostKind.dropbox,
     accountId: '42',
     username: 'bedbug',
     accessToken: 'secret-token',
+    accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+    refreshToken: 'refresh-token',
     expiresAt: DateTime.fromMillisecondsSinceEpoch(1800000000000),
   );
 
@@ -22,24 +24,26 @@ void main() {
   });
 
   test('ne retourne aucun compte tant que rien n\'est associé', () async {
-    expect(await repository.get(ImageHostKind.imgur), isNull);
+    expect(await repository.get(ImageHostKind.dropbox), isNull);
     expect(await repository.getAll(), isEmpty);
   });
 
   test('relit le compte enregistré, jeton et expiration compris', () async {
     await repository.save(account);
 
-    expect(await repository.get(ImageHostKind.imgur), account);
+    expect(await repository.get(ImageHostKind.dropbox), account);
     expect(await repository.getAll(), [account]);
   });
 
   test('remplace le compte précédent du même hébergeur', () async {
     await repository.save(account);
     final reconnected = ImageHostAccount(
-      kind: ImageHostKind.imgur,
+      kind: ImageHostKind.dropbox,
       accountId: '42',
       username: 'bedbug',
       accessToken: 'new-token',
+      accessTokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(4102444800000),
+      refreshToken: 'refresh-token',
       expiresAt: DateTime.fromMillisecondsSinceEpoch(1900000000000),
     );
     await repository.save(reconnected);
@@ -49,15 +53,15 @@ void main() {
 
   test('oublie le compte supprimé', () async {
     await repository.save(account);
-    await repository.delete(ImageHostKind.imgur);
+    await repository.delete(ImageHostKind.dropbox);
 
-    expect(await repository.get(ImageHostKind.imgur), isNull);
+    expect(await repository.get(ImageHostKind.dropbox), isNull);
   });
 
   test('lève une DataException sur une valeur corrompue', () async {
-    FlutterSecureStorage.setMockInitialValues({'image_host_account.0': 'pas du json'});
+    FlutterSecureStorage.setMockInitialValues({'image_host_account.1': 'pas du json'});
 
-    expect(repository.get(ImageHostKind.imgur), throwsA(isA<DataException>()));
+    expect(repository.get(ImageHostKind.dropbox), throwsA(isA<DataException>()));
   });
 
   test('ne révèle pas le jeton dans toString', () {

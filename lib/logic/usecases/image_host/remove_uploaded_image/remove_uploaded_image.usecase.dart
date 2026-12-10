@@ -9,6 +9,8 @@ import 'package:bedbug/infra/resources/error_log/error_log/error_log.repository.
 import 'package:bedbug/infra/resources/error_log/error_log/error_log.repository.drift.dart';
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.repository.dart';
 import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.repository.drift.dart';
+import 'package:bedbug/logic/services/image_host/get_usable_image_host_account/get_usable_image_host_account.params.dart';
+import 'package:bedbug/logic/services/image_host/get_usable_image_host_account/get_usable_image_host_account.service.dart';
 import 'package:bedbug/logic/usecases/image_host/purge_orphan_hosted_images/purge_orphan_hosted_images.config.dart';
 import 'package:bedbug/logic/usecases/image_host/remove_uploaded_image/remove_uploaded_image.failure.dart';
 import 'package:bedbug/logic/usecases/image_host/remove_uploaded_image/remove_uploaded_image.params.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final removeUploadedImageUsecaseProvider = Provider<RemoveUploadedImageUsecase>((ref) {
   return RemoveUploadedImageUsecase(
     ref.read(imageHostRegistryProvider),
+    ref.read(getUsableImageHostAccountServiceProvider),
     ref.read(uploadedImageRepositoryProvider),
     ref.read(errorLogRepositoryProvider),
   );
@@ -26,15 +29,23 @@ final removeUploadedImageUsecaseProvider = Provider<RemoveUploadedImageUsecase>(
 /// Supprime de chez son hébergeur une photo que l'utilisateur retire du formulaire de création.
 ///
 /// Une photo envoyée puis retirée ne doit pas rester en ligne : l'utilisateur a changé d'avis, elle ne sera jamais
-/// publiée. Elle est supprimée tout de suite, sans attendre l'abandon du formulaire. Si l'hébergeur ne répond pas,
-/// le retrait aboutit quand même pour l'utilisateur : l'envoi reste gardé sans contenu, et la purge des images
-/// orphelines le supprimera une fois [unpublishedImageLifetime] passé.
+/// publiée. Elle est supprimée tout de suite, sans attendre l'abandon du formulaire. Si l'hébergeur ne répond pas, ou
+/// si le compte ne peut plus être utilisé, le retrait aboutit quand même pour l'utilisateur : l'envoi reste gardé sans
+/// contenu, et la purge des images orphelines le supprimera une fois [unpublishedImageLifetime] passé.
 class RemoveUploadedImageUsecase extends Usecase<RemoveUploadedImageParams, RemoveUploadedImageFailure, void> {
   /// Crée un [RemoveUploadedImageUsecase].
-  RemoveUploadedImageUsecase(this._registry, this._uploadedImageRepository, this._errorLogRepository);
+  RemoveUploadedImageUsecase(
+    this._registry,
+    this._getUsableAccountService,
+    this._uploadedImageRepository,
+    this._errorLogRepository,
+  );
 
   /// Hébergeurs connus de l'app.
   final ImageHostRegistry _registry;
+
+  /// Compte de l'utilisateur, avec un jeton d'accès renouvelé si besoin : l'hébergeur le demande pour supprimer.
+  final GetUsableImageHostAccountService _getUsableAccountService;
 
   /// Repository des images envoyées chez un hébergeur.
   final UploadedImageRepository _uploadedImageRepository;
@@ -53,12 +64,13 @@ class RemoveUploadedImageUsecase extends Usecase<RemoveUploadedImageParams, Remo
       if (image.contentId != null) {
         return const Left(RemoveUploadedImageFailure.alreadyPublished);
       }
-      final gateway = _registry.of(image.kind);
-      if (!gateway.isAvailable()) {
+      final account = (await _getUsableAccountService(GetUsableImageHostAccountParams(kind: image.kind))).right;
+      if (account == null) {
+        // Laissée à la purge des images orphelines.
         return const Right(null);
       }
       try {
-        await gateway.delete(image.deleteHandle);
+        await _registry.of(image.kind).delete(account, image.deleteHandle);
       } on ImageHostException catch (error, stackTrace) {
         // Laissée à la purge des images orphelines.
         AppLogger.error('RemoveUploadedImageUsecase', error, stackTrace);
