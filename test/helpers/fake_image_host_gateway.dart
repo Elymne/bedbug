@@ -128,7 +128,10 @@ class FakeImageHostGateway implements ImageHostGateway {
     }
     final handle = 'delete-${uploadCalls.length}';
     hostedHandles.add(handle);
-    return HostedImage(url: 'https://dl.dropboxusercontent.com/${uploadCalls.length}.${format.extension}', deleteHandle: handle);
+    return HostedImage(
+      url: 'https://dl.dropboxusercontent.com/${uploadCalls.length}.${format.extension}',
+      deleteHandle: handle,
+    );
   }
 
   @override

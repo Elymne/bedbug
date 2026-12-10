@@ -112,11 +112,19 @@ class DropboxImageHostGateway implements ImageHostGateway {
 
     final parameters = Uri.parse(callback).queryParameters;
     if (parameters['state'] != state) {
-      throw const ImageHostException('DropboxImageHostGateway', 'state mismatch', reason: ImageHostErrorReason.rejected);
+      throw const ImageHostException(
+        'DropboxImageHostGateway',
+        'state mismatch',
+        reason: ImageHostErrorReason.rejected,
+      );
     }
     // L'utilisateur a refusé l'accès sur la page de Dropbox : c'est un choix, comme fermer la page.
     if (parameters['error'] == 'access_denied') {
-      throw const ImageHostException('DropboxImageHostGateway', 'access denied', reason: ImageHostErrorReason.cancelled);
+      throw const ImageHostException(
+        'DropboxImageHostGateway',
+        'access denied',
+        reason: ImageHostErrorReason.cancelled,
+      );
     }
     final code = parameters['code'];
     if (code == null) {
@@ -263,7 +271,11 @@ class DropboxImageHostGateway implements ImageHostGateway {
       return data;
     } on DioException catch (error) {
       if (error.response?.statusCode == 400 && '${error.response?.data}'.contains('invalid_grant')) {
-        throw ImageHostException('DropboxImageHostGateway', _describe(error), reason: ImageHostErrorReason.unauthorized);
+        throw ImageHostException(
+          'DropboxImageHostGateway',
+          _describe(error),
+          reason: ImageHostErrorReason.unauthorized,
+        );
       }
       throw ImageHostException('DropboxImageHostGateway', _describe(error), reason: _reasonOf(error));
     }
