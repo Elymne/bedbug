@@ -134,7 +134,7 @@ application/
                         when it watches a notifier of its own (and <widget>.config.dart if needed)
   widgets/            widgets reused across screens, grouped by kind, each next to the technical helpers only its
                       kind uses (`widgets/media/trusted_media_loader.dart`)
-  notifiers/          global notifiers: watched by several widgets
+  notifiers/          global notifiers: watched by several widgets, or listened to by several notifiers
   exchange/           device-to-device session, orchestrating the exchange use cases
   drawing/            drawing rendering (rasterizer, flood fill), shared by the editor and the drawing widgets
   router/             router and route paths
@@ -391,6 +391,12 @@ Riverpod handles both state management and dependency injection.
 - Exception, for a screen built around one piece of state that many of its own widgets edit (`drawing_editor`): the
   notifiers shared by several widgets of that screen only go in a `notifiers/` folder of the screen
   (`screens/drawing_editor/notifiers/drawing_editor.notifier.dart`), named after what they manage.
+- Exception, for an event that one notifier publishes and other notifiers apply to their own state
+  (`ReactionCountChangesNotifier`: a reaction saved from the detail page updates the count shown by the lists below):
+  such a notifier is watched by no widget, only listened to (`ref.listen`) by the notifiers that apply it. It is
+  global, in `application/notifiers/`, named after the change it carries (`<Thing>ChangesNotifier`). Its state is an
+  append-only log, never just the latest change: a paused listener only receives the last notification when it
+  resumes, so each listener remembers how many entries it has already applied.
 - Business state (data from a use case) and ephemeral UI state (scroll-driven animation, cursor position…) never share
   a notifier.
 

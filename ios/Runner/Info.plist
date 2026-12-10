@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Bedbug enregistre dans ta galerie les images, gifs et vidéos que tu choisis de télécharger.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Bedbug te laisse choisir une photo de ta galerie, pour la publier depuis ton propre compte d'hébergeur.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

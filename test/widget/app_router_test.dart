@@ -32,6 +32,10 @@ import 'package:bedbug/infra/resources/signature/signature/signature.entity.dart
 import 'package:bedbug/logic/usecases/feed/get_home_feed/get_home_feed.failure.dart';
 import 'package:bedbug/logic/usecases/feed/get_home_feed/get_home_feed.params.dart';
 import 'package:bedbug/logic/usecases/feed/get_home_feed/get_home_feed.usecase.dart';
+import 'package:bedbug/logic/usecases/image_host/forget_previous_install_accounts/forget_previous_install_accounts.failure.dart';
+import 'package:bedbug/logic/usecases/image_host/forget_previous_install_accounts/forget_previous_install_accounts.usecase.dart';
+import 'package:bedbug/logic/usecases/image_host/purge_orphan_hosted_images/purge_orphan_hosted_images.failure.dart';
+import 'package:bedbug/logic/usecases/image_host/purge_orphan_hosted_images/purge_orphan_hosted_images.usecase.dart';
 import 'package:bedbug/logic/usecases/signature/get_local_signature/get_local_signature.failure.dart';
 import 'package:bedbug/logic/usecases/signature/get_local_signature/get_local_signature.usecase.dart';
 import 'package:bedbug/logic/usecases/trust/delete_untrusted_contents/delete_untrusted_contents.failure.dart';
@@ -56,6 +60,22 @@ class _FakeDeleteUntrustedContentsUsecase implements DeleteUntrustedContentsUsec
   @override
   Future<Either<DeleteUntrustedContentsFailure, int>> call(NoParams params) async {
     return const Right(0);
+  }
+}
+
+/// Fake [PurgeOrphanHostedImagesUsecase] : le splash n'a aucune photo à supprimer chez un hébergeur.
+class _FakePurgeOrphanHostedImagesUsecase implements PurgeOrphanHostedImagesUsecase {
+  @override
+  Future<Either<PurgeOrphanHostedImagesFailure, int>> call(NoParams params) async {
+    return const Right(0);
+  }
+}
+
+/// Fake [ForgetPreviousInstallAccountsUsecase] : le splash n'a aucun compte d'hébergeur à oublier.
+class _FakeForgetPreviousInstallAccountsUsecase implements ForgetPreviousInstallAccountsUsecase {
+  @override
+  Future<Either<ForgetPreviousInstallAccountsFailure, void>> call(NoParams params) async {
+    return const Right(null);
   }
 }
 
@@ -149,6 +169,8 @@ void main() {
         getHomeFeedUsecaseProvider.overrideWithValue(_FakeGetHomeFeedUsecase()),
         getLocalSignatureUsecaseProvider.overrideWithValue(_FakeGetLocalSignatureUsecase()),
         deleteUntrustedContentsUsecaseProvider.overrideWithValue(_FakeDeleteUntrustedContentsUsecase()),
+        forgetPreviousInstallAccountsUsecaseProvider.overrideWithValue(_FakeForgetPreviousInstallAccountsUsecase()),
+        purgeOrphanHostedImagesUsecaseProvider.overrideWithValue(_FakePurgeOrphanHostedImagesUsecase()),
       ],
     );
     addTearDown(container.dispose);

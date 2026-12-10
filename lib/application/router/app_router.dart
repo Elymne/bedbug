@@ -19,6 +19,7 @@ import 'package:bedbug/application/screens/search_results/search_results.screen.
 import 'package:bedbug/application/screens/select_options/select_options.screen.dart';
 import 'package:bedbug/application/screens/settings/debug_section/debug_section.widget.dart';
 import 'package:bedbug/application/screens/settings/exchange_stats_section/exchange_stats_section.widget.dart';
+import 'package:bedbug/application/screens/settings/image_hosts_section/image_hosts_section.widget.dart';
 import 'package:bedbug/application/screens/settings/language_section/language_section.widget.dart';
 import 'package:bedbug/application/screens/settings/own_contents_section/own_contents_section.widget.dart';
 import 'package:bedbug/application/screens/settings/publishing_section/publishing_section.widget.dart';
@@ -66,6 +67,9 @@ const String settingsLanguagePath = '/settings/language';
 
 /// Chemin vers la page des réglages de publication.
 const String settingsPublishingPath = '/settings/publishing';
+
+/// Chemin vers la page des hébergeurs d'images, où l'utilisateur associe son compte.
+const String settingsImageHostsPath = '/settings/image-hosts';
 
 /// Chemin vers la page des domaines autorisés.
 const String settingsTrustPath = '/settings/trust';
@@ -223,6 +227,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           _settingsSectionRoute('signature', (l10n) => l10n.settingsProfileTitle, const SignatureSection()),
           _settingsSectionRoute('language', (l10n) => l10n.settingsLanguageTitle, const LanguageSection()),
           _settingsSectionRoute('publishing', (l10n) => l10n.settingsPublishingTitle, const PublishingSection()),
+          _settingsSectionRoute('image-hosts', (l10n) => l10n.settingsImageHostsTitle, const ImageHostsSection()),
           _settingsSectionRoute('trust', (l10n) => l10n.trustSettingsTitle, const TrustSection()),
           _settingsSectionRoute('storage', (l10n) => l10n.settingsStorageTitle, const StorageSection()),
           _settingsSectionRoute('own-contents', (l10n) => l10n.settingsOwnContentsTitle, const OwnContentsSection()),

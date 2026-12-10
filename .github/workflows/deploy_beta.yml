@@ -106,6 +106,13 @@ jobs:
           flutter-version: "3.47.7"
           cache: true
 
+      # `.env` est un asset de l'app, ignoré par git : sans lui, ni les tests ni le build ne passent.
+      - name: 🔑 Write .env
+        env:
+          # App key de BedBug chez Dropbox : vide si le secret manque, Dropbox est alors grisé dans l'app.
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+        run: echo "DROPBOX_APP_KEY=$DROPBOX_APP_KEY" > .env
+
       - name: ✅ Run CI checks
         run: dart run tool/ci_check.dart --ci
 

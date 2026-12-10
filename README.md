@@ -3,6 +3,11 @@
 Projet BedBug, une application de communication locale (wifi/ble) open-source.
 Pensé comme un réseau social local. La transmission de messages et contenus se fait d'appareils à appareils.
 
+## Documentation
+
+La documentation complète (architecture, entités, repositories, use cases, vues, échange BLE et code Kotlin) est dans
+[`docs/`](docs/README.md). Commence par son [sommaire](docs/README.md).
+
 ## Développement assisté par IA
 
 Ce projet est développé en grande partie avec l'aide de l'IA ([Claude Code](https://claude.com/claude-code)).
@@ -17,7 +22,11 @@ quelle que soit sa provenance.
 
 ```sh
 flutter pub get
+cp .env.example .env
 ```
+
+Le `.env` (ignoré par git) porte les variables d'environnement locales : l'app ne compile pas sans lui, même vide.
+Voir « Activer l'envoi de photos » pour le remplir.
 
 > Sous Windows, si la commande échoue avec `Building with plugins requires symlink support`, activer le
 > **Mode développeur** (`start ms-settings:developers`).
@@ -84,6 +93,37 @@ touchées.
 ```sh
 flutter test integration_test/app_smoke_test.dart
 ```
+
+### Activer l'envoi de photos (Dropbox)
+
+L'app dépose les photos sur le Dropbox de l'utilisateur, dans le dossier réservé à BedBug, jamais sur un compte de
+BedBug. Elle a seulement besoin de l'identifiant public de l'app chez Dropbox (App key), fourni à la compilation. Sans
+lui, Dropbox est grisé dans l'app et tout le reste fonctionne.
+
+1. Sur [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), créer une app **Scoped access** avec
+   l'accès **App folder** : l'app ne voit que son propre dossier, pas le reste du Dropbox de l'utilisateur.
+2. Dans l'onglet **Permissions**, cocher `files.content.write`, `files.content.read` et `sharing.write`, puis
+   enregistrer.
+3. Dans l'onglet **Settings**, ajouter l'adresse de retour `fr.bedbug://oauth/dropbox` aux **Redirect URIs**. Dropbox
+   n'accepte cette adresse que parce que l'app se connecte avec PKCE. Dropbox donne une App key et un App secret :
+   **le secret ne sert pas et ne doit jamais être mis dans l'app**. Ne pas utiliser non plus **Generate access
+   token** : ce jeton donnerait accès au Dropbox du développeur, chaque utilisateur obtient le sien en se connectant.
+4. En local, copier `.env.example` en `.env` (ignoré par git) et y mettre l'App key. Le fichier est lu au démarrage
+   par `flutter_dotenv` : un simple `flutter run` suffit. Il doit exister même vide, sans quoi le build échoue.
+
+   ```sh
+   cp .env.example .env
+   ```
+
+5. Pour les betas, l'enregistrer dans les secrets GitHub, d'où `deploy_beta.yml` écrit le `.env` avant le build :
+
+   ```sh
+   gh secret set DROPBOX_APP_KEY
+   ```
+
+Une app Dropbox reste en mode développement jusqu'à 500 utilisateurs connectés : au-delà, il faut demander sa mise en
+production depuis la console. Les liens publics ont une limite de bande passante par jour, propre à chaque compte :
+Dropbox désactive ceux qui la dépassent.
 
 ## Déploiement sur le Play Store
 

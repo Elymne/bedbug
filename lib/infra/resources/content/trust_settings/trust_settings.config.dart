@@ -15,6 +15,8 @@ const TrustSettings defaultTrustSettings = TrustSettings(
       DomainRule(host: 'picsum.photos', isIncludingSubdomains: true),
       DomainRule(host: 'test-videos.co.uk', isIncludingSubdomains: false),
       DomainRule(host: 'i.imgur.com', isIncludingSubdomains: false),
+      // Lien direct des photos publiées depuis l'app, déposées sur le Dropbox de leur auteur.
+      DomainRule(host: 'dl.dropboxusercontent.com', isIncludingSubdomains: false),
       DomainRule(host: 'media.giphy.com', isIncludingSubdomains: false),
       DomainRule(host: 'i.ytimg.com', isIncludingSubdomains: false),
     ],

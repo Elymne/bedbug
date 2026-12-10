@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde automatique jusqu'à Android 11. Le stockage chiffré (flutter_secure_storage) en est exclu : sa clé
+     reste dans le Keystore de l'appareil, et un fichier restauré sur un autre téléphone serait illisible. Les jetons
+     des hébergeurs d'images ne doivent de toute façon jamais quitter l'appareil. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
+</full-backup-content>

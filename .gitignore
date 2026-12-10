@@ -55,3 +55,6 @@ app.*.map.json
 # Signing keys and their passwords (never committed)
 /.key/
 /android/key.properties
+
+# Variables d'environnement locales (App key Dropbox…), lues par flutter_dotenv. Modèle commité : .env.example.
+/.env

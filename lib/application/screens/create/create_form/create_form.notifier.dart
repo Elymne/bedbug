@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bedbug/application/screens/create/create_publishing/create_publishing.notifier.dart';
 import 'package:bedbug/application/validators/flair.validator.dart';
 import 'package:bedbug/application/validators/not_empty.validator.dart';
@@ -17,7 +19,10 @@ import 'package:bedbug/infra/resources/content/content/media_content.entity.dart
 import 'package:bedbug/infra/resources/content/content/tag.enum.dart';
 import 'package:bedbug/infra/resources/content/content/text_content.entity.dart';
 import 'package:bedbug/infra/resources/content/drawing/drawing.value_object.dart';
+import 'package:bedbug/infra/resources/image_host/uploaded_image/uploaded_image.entity.dart';
 import 'package:bedbug/infra/resources/signature/signature/signature.config.dart';
+import 'package:bedbug/logic/usecases/image_host/remove_uploaded_image/remove_uploaded_image.params.dart';
+import 'package:bedbug/logic/usecases/image_host/remove_uploaded_image/remove_uploaded_image.usecase.dart';
 import 'package:bedbug/logic/usecases/settings/get_settings/get_settings.usecase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -37,6 +42,15 @@ final createFormNotifierProvider = AsyncNotifierProvider.autoDispose<CreateFormN
 class CreateFormNotifier extends AsyncNotifier<void> {
   /// Cas d'usage de lecture des réglages, pour la publication anonyme par défaut.
   late final _getSettingsUsecase = ref.read(getSettingsUsecaseProvider);
+
+  /// Cas d'usage de retrait d'une photo envoyée puis retirée du formulaire.
+  late final _removeUploadedImageUsecase = ref.read(removeUploadedImageUsecaseProvider);
+
+  /// Envois des photos envoyées depuis ce formulaire, par adresse.
+  ///
+  /// Seules ces adresses ont un envoi à rattacher au contenu à la publication, ou à supprimer chez l'hébergeur si
+  /// elles sont retirées : une adresse collée à la main n'appartient pas à l'utilisateur.
+  final Map<String, String> _uploadedImageIdsByUrl = {};
 
   /// Contrôle du type de contenu choisi.
   late FormControl<ContentType> typeControl;
@@ -194,11 +208,36 @@ class CreateFormNotifier extends AsyncNotifier<void> {
     mediaUrlInputControl.reset();
   }
 
+  /// Ajoute à la suite des médias la photo [uploadedImage], tout juste envoyée chez l'hébergeur.
+  ///
+  /// Le bouton d'envoi est désactivé quand les médias sont au complet ; une photo arrivée malgré tout en trop est
+  /// aussitôt retirée de chez l'hébergeur, pour ne rien laisser en ligne.
+  ///
+  /// - [uploadedImage] : envoi de la photo.
+  void addUploadedImage(UploadedImage uploadedImage) {
+    final mediaUrls = mediaUrlsControl.value ?? const <String>[];
+    if (mediaUrls.length >= maxMediaPerContent) {
+      unawaited(_removeUploadedImageUsecase(RemoveUploadedImageParams(uploadedImageId: uploadedImage.id)));
+      return;
+    }
+    _uploadedImageIdsByUrl[uploadedImage.url] = uploadedImage.id;
+    mediaUrlsControl.value = [...mediaUrls, uploadedImage.url];
+  }
+
   /// Retire le média à la position [index].
+  ///
+  /// Une photo envoyée depuis ce formulaire est aussi supprimée chez l'hébergeur, sans attendre : si l'hébergeur ne
+  /// répond pas, la purge des photos orphelines s'en charge plus tard.
   ///
   /// - [index] : position du média dans [mediaUrlsControl].
   void removeMediaUrl(int index) {
-    mediaUrlsControl.value = [...?mediaUrlsControl.value]..removeAt(index);
+    final mediaUrls = [...?mediaUrlsControl.value];
+    final url = mediaUrls.removeAt(index);
+    mediaUrlsControl.value = mediaUrls;
+    final uploadedImageId = _uploadedImageIdsByUrl.remove(url);
+    if (uploadedImageId != null) {
+      unawaited(_removeUploadedImageUsecase(RemoveUploadedImageParams(uploadedImageId: uploadedImageId)));
+    }
   }
 
   /// Valide le formulaire du type choisi, construit le contenu et le publie.
@@ -218,7 +257,10 @@ class CreateFormNotifier extends AsyncNotifier<void> {
     final createPublishingNotifier = ref.read(createPublishingNotifierProvider.notifier);
     return switch (selectedType) {
       ContentType.text => createPublishingNotifier.publish(_buildTextContent(flair)),
-      ContentType.media => createPublishingNotifier.publish(_buildMediaContent(flair)),
+      ContentType.media => createPublishingNotifier.publish(
+        _buildMediaContent(flair),
+        uploadedImageIds: [for (final url in mediaUrlsControl.value!) ?_uploadedImageIdsByUrl[url]],
+      ),
       ContentType.drawing => createPublishingNotifier.publish(_buildDrawingContent(flair)),
       ContentType.link => createPublishingNotifier.publishLink(
         url: linkUrlControl.value!.trim(),

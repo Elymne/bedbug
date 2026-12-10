@@ -1,0 +1,19 @@
+-- Images envoyées par l'utilisateur chez un hébergeur, avec le code qui permet de les y supprimer. Volontairement sans
+-- clé étrangère vers les contenus : la ligne doit survivre à la suppression de son contenu, pour que l'image soit
+-- ensuite supprimée chez l'hébergeur (voir `UploadedImageRepository.getOrphans`).
+import '../../drift.converters.dart';
+
+CREATE TABLE uploaded_images (
+  id TEXT NOT NULL PRIMARY KEY,
+  -- Date de l'envoi chez l'hébergeur.
+  created_at INTEGER NOT NULL MAPPED BY `const MillisDateTimeConverter()`,
+  updated_at INTEGER NOT NULL MAPPED BY `const MillisDateTimeConverter()`,
+  kind INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  -- Secret : permet de supprimer l'image chez l'hébergeur. Ne quitte jamais l'appareil.
+  delete_handle TEXT NOT NULL,
+  -- Contenu publié avec l'image ; nul tant que le contenu n'est pas publié.
+  content_id TEXT
+) AS UploadedImageRow;
+
+CREATE INDEX uploaded_images_content_id ON uploaded_images (content_id);

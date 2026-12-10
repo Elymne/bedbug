@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:bedbug/application/l10n/app_localizations_provider.dart';
 import 'package:bedbug/application/screens/home/home_feed/home_feed.notifier.dart';
 import 'package:bedbug/application/screens/settings/own_contents_section/own_contents_section.notifier.dart';
+import 'package:bedbug/core/domain/params.dart';
 import 'package:bedbug/logic/usecases/content/delete_own_content/delete_own_content.failure.dart';
 import 'package:bedbug/logic/usecases/content/delete_own_content/delete_own_content.params.dart';
 import 'package:bedbug/logic/usecases/content/delete_own_content/delete_own_content.usecase.dart';
+import 'package:bedbug/logic/usecases/image_host/purge_orphan_hosted_images/purge_orphan_hosted_images.usecase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider du [DeleteContentButtonNotifier].
@@ -22,13 +26,17 @@ class DeleteContentButtonNotifier extends AsyncNotifier<void> {
   /// Cas d'usage de suppression d'un contenu de l'utilisateur.
   late final _deleteOwnContentUsecase = ref.read(deleteOwnContentUsecaseProvider);
 
+  /// Cas d'usage de suppression, chez leur hébergeur, des photos qui ne servent plus.
+  late final _purgeOrphanHostedImagesUsecase = ref.read(purgeOrphanHostedImagesUsecaseProvider);
+
   @override
   Future<void> build() async {}
 
   /// Supprime le contenu [contentId] et retourne `null` en cas de succès, ou le message d'erreur à afficher.
   ///
   /// En cas de succès, la liste « Mes posts » et le fil de la home page sont
-  /// rechargés pour ne plus afficher le contenu supprimé.
+  /// rechargés pour ne plus afficher le contenu supprimé. Les photos du post sont aussitôt
+  /// supprimées chez leur hébergeur, sans attendre : sans réseau, la purge du prochain démarrage s'en charge.
   ///
   /// - [contentId] : identifiant du contenu à supprimer.
   Future<String?> delete(String contentId) async {
@@ -48,6 +56,7 @@ class DeleteContentButtonNotifier extends AsyncNotifier<void> {
       onSuccess: (_) {
         ref.invalidate(ownContentsSectionNotifierProvider);
         ref.invalidate(homeFeedNotifierProvider);
+        unawaited(_purgeOrphanHostedImagesUsecase(const NoParams()));
         return null;
       },
     );

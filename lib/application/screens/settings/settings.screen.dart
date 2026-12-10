@@ -34,6 +34,12 @@ class SettingsScreen extends ConsumerWidget {
         path: settingsPublishingPath,
       ),
       SettingsMenuTile(
+        icon: AppIcons.image,
+        title: l10n.settingsImageHostsTitle,
+        subtitle: l10n.settingsImageHostsSubtitle,
+        path: settingsImageHostsPath,
+      ),
+      SettingsMenuTile(
         icon: AppIcons.shield,
         title: l10n.trustSettingsTitle,
         subtitle: l10n.trustSettingsSubtitle,

@@ -1215,5 +1215,120 @@
   "settingsStorageCustomOption": "Personnalisée",
   "@settingsStorageCustomOption": {
     "description": "Option de la page Stockage activant le champ de limite personnalisée"
+  },
+  "settingsImageHostsTitle": "Hébergeurs d'images",
+  "@settingsImageHostsTitle": {
+    "description": "Titre de la page des hébergeurs d'images, et de sa ligne dans le menu des paramètres"
+  },
+  "settingsImageHostsSubtitle": "Ton compte pour publier des photos",
+  "@settingsImageHostsSubtitle": {
+    "description": "Description de la ligne Hébergeurs d'images dans le menu des paramètres"
+  },
+  "imageHostsDescription": "Pour publier une photo, BedBug la dépose sur ton propre compte chez un hébergeur d'images, qui la stocke et la modère. Seule son adresse circule entre les téléphones. Quand tu supprimes ton post, la photo est aussi supprimée chez l'hébergeur.",
+  "@imageHostsDescription": {
+    "description": "Explication en tête de la page des hébergeurs d'images"
+  },
+  "imageHostDropboxName": "Dropbox",
+  "@imageHostDropboxName": {
+    "description": "Nom de l'hébergeur Dropbox, nom de marque à ne pas traduire"
+  },
+  "imageHostUnavailable": "Indisponible dans cette version de l'app.",
+  "@imageHostUnavailable": {
+    "description": "État d'un hébergeur que cette version de l'app ne peut pas utiliser"
+  },
+  "imageHostNotConnected": "Aucun compte associé.",
+  "@imageHostNotConnected": {
+    "description": "État d'un hébergeur auquel aucun compte n'est associé"
+  },
+  "imageHostConnectedAs": "Connecté en tant que {username}",
+  "@imageHostConnectedAs": {
+    "description": "État d'un hébergeur connecté, avec le pseudo du compte",
+    "placeholders": {"username":{"type":"String"}}
+  },
+  "imageHostExpired": "Connexion expirée pour {username} : reconnecte-toi pour publier des photos.",
+  "@imageHostExpired": {
+    "description": "État d'un hébergeur dont la connexion a expiré, avec le pseudo du compte",
+    "placeholders": {"username":{"type":"String"}}
+  },
+  "imageHostConnectButton": "Se connecter",
+  "@imageHostConnectButton": {
+    "description": "Bouton ouvrant la page de connexion d'un hébergeur"
+  },
+  "imageHostReconnectButton": "Se reconnecter",
+  "@imageHostReconnectButton": {
+    "description": "Bouton de reconnexion à un hébergeur dont la connexion a expiré"
+  },
+  "imageHostSignUpButton": "Créer un compte",
+  "@imageHostSignUpButton": {
+    "description": "Bouton ouvrant la page d'inscription d'un hébergeur"
+  },
+  "imageHostAccountLink": "Voir mes photos",
+  "@imageHostAccountLink": {
+    "description": "Lien vers la page du compte de l'utilisateur chez l'hébergeur, où sont ses photos"
+  },
+  "imageHostDisconnectButton": "Se déconnecter",
+  "@imageHostDisconnectButton": {
+    "description": "Bouton de déconnexion d'un hébergeur, repris dans sa popup de confirmation"
+  },
+  "imageHostDisconnectTitle": "Se déconnecter de {host} ?",
+  "@imageHostDisconnectTitle": {
+    "description": "Titre de la popup de confirmation de déconnexion, avec le nom de l'hébergeur",
+    "placeholders": {"host":{"type":"String"}}
+  },
+  "imageHostDisconnectBody": "L'app oublie ton compte. Tes photos déjà publiées restent en ligne avec leurs posts. Si tu supprimes ces posts, leurs photos ne seront supprimées de l'hébergeur qu'à ta reconnexion.",
+  "@imageHostDisconnectBody": {
+    "description": "Explication de la popup de confirmation de déconnexion d'un hébergeur"
+  },
+  "imageHostDisconnectError": "Échec de la déconnexion.",
+  "@imageHostDisconnectError": {
+    "description": "Message d'erreur quand le compte d'un hébergeur n'a pas pu être oublié"
+  },
+  "imageHostNetworkError": "Hébergeur injoignable. Vérifie ta connexion et réessaie.",
+  "@imageHostNetworkError": {
+    "description": "Message d'erreur quand l'hébergeur est injoignable"
+  },
+  "imageHostRateLimitedError": "L'hébergeur est saturé. Réessaie dans quelques minutes.",
+  "@imageHostRateLimitedError": {
+    "description": "Message d'erreur quand l'hébergeur refuse temporairement les demandes (quota)"
+  },
+  "imageHostConnectError": "La connexion à l'hébergeur a échoué.",
+  "@imageHostConnectError": {
+    "description": "Message d'erreur quand la connexion à un hébergeur a échoué"
+  },
+  "createMediaUploadButton": "Envoyer une photo",
+  "@createMediaUploadButton": {
+    "description": "Bouton de l'écran de création qui envoie une photo de la galerie chez l'hébergeur de l'utilisateur"
+  },
+  "createMediaUploadNoAccount": "Connecte ton compte d'hébergeur d'images pour envoyer tes photos depuis le téléphone.",
+  "@createMediaUploadNoAccount": {
+    "description": "Texte de l'écran de création quand aucun compte d'hébergeur d'images n'est utilisable"
+  },
+  "createMediaUploadConnectLink": "Me connecter",
+  "@createMediaUploadConnectLink": {
+    "description": "Lien de l'écran de création vers la page des hébergeurs d'images"
+  },
+  "createMediaUploadAccessDenied": "BedBug n'a pas accès à tes photos. Autorise-le dans les réglages du téléphone.",
+  "@createMediaUploadAccessDenied": {
+    "description": "Message d'erreur quand l'utilisateur a refusé l'accès à sa galerie"
+  },
+  "createMediaUploadUnreadable": "Ce fichier n'est pas une photo lisible.",
+  "@createMediaUploadUnreadable": {
+    "description": "Message d'erreur quand le fichier choisi n'est pas une photo lisible"
+  },
+  "createMediaUploadRejected": "L'hébergeur a refusé cette photo.",
+  "@createMediaUploadRejected": {
+    "description": "Message d'erreur quand l'hébergeur refuse la photo elle-même"
+  },
+  "createMediaUploadReconnect": "Ta connexion à l'hébergeur a expiré. Reconnecte-toi pour envoyer tes photos.",
+  "@createMediaUploadReconnect": {
+    "description": "Texte de la popup qui propose de se reconnecter quand l'hébergeur refuse le jeton pendant un envoi"
+  },
+  "createMediaUploadError": "La photo n'a pas pu être envoyée.",
+  "@createMediaUploadError": {
+    "description": "Message d'erreur quand l'envoi d'une photo a échoué"
+  },
+  "createMediaUploadReconnectTitle": "Connexion expirée",
+  "@createMediaUploadReconnectTitle": {
+    "description": "Titre de la popup qui propose de se reconnecter quand l'hébergeur refuse le jeton pendant un envoi"
   }
 }
