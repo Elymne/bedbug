@@ -486,6 +486,13 @@ Riverpod handles both state management and dependency injection.
 
 ## Git
 
-- Never run any git command (read or write: `status`, `log`, `diff`, `add`, `commit`, `push`, `rebase`…) unless
-  explicitly asked to.
+- Allowed without asking: reading the repository (`status`, `log`, `diff`, `show`, `branch`…), staging, committing,
+  creating and switching branches.
+- Commit messages and branch names are up to Claude. Commits follow Conventional Commits
+  (`type(scope?): description`, types `feat`, `fix`, `perf`, `revert`, `docs`, `chore`, `refactor`, `test`, `ci`,
+  `style`), which the CI and release-please rely on. Branches are named `<type>/<short-description>`
+  (`feat/photo-upload`, `ci/outdated-dependencies`).
+- New branches start from `main`. Another starting branch only when something has to be tested on that branch.
+- Never push, never open, update or merge a pull request: the user does it. Never rewrite published history
+  (`rebase`, `reset --hard`, `commit --amend` on a pushed commit, force push).
 - Never add any Claude attribution to commits or pull requests (`Co-Authored-By`, "Generated with Claude Code").
