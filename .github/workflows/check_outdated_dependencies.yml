@@ -1,0 +1,102 @@
+name: Check outdated dependencies
+
+# Signale les packages du pubspec en retard sans ouvrir de PR : les mises à jour, majeures surtout, cassent souvent
+# l'API et se font à la main, quand on a le temps de les tester.
+#
+# Le workflow tient à jour une seule issue, assignée au propriétaire du dépôt, qui liste les dépendances directes en
+# retard. GitHub envoie un mail à sa création, puis à chaque commentaire : un commentaire n'est posté que quand la liste
+# change, pour ne pas recevoir le même mail chaque semaine. Quand tout est à jour, l'issue est fermée.
+on:
+  schedule:
+    # Chaque lundi à 06:00 UTC.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  # Étiquette qui repère l'issue tenue à jour par ce workflow.
+  ISSUE_LABEL: outdated-dependencies
+  ISSUE_TITLE: "chore(deps): dépendances en retard"
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout repo
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: 🐦 Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: "3.47.7"
+          cache: true
+
+      - name: 🔍 List outdated packages
+        run: |
+          flutter pub get
+          # Flutter peut écrire une bannière (nouvelle version disponible) avant le JSON : on ne garde que le JSON.
+          flutter pub outdated --json | sed -n '/^{/,$p' > "$RUNNER_TEMP/outdated.json"
+          # Dépendances directes et de dev dont la dernière version diffère de celle utilisée. Les transitives suivent
+          # leurs parents ; les packages du SDK (flutter, flutter_test) n'ont pas de version et sont écartés.
+          jq -r '
+            [.packages[]
+              | select(.kind == "direct" or .kind == "dev")
+              | select(.current != null and .latest != null and .current.version != .latest.version)]
+            | if length == 0 then empty else
+                "| Package | Type | Utilisée | Compatible | Dernière |",
+                "| --- | --- | --- | --- | --- |",
+                (.[] | "| [\(.package)](https://pub.dev/packages/\(.package)/changelog) | \(.kind) | \(.current.version) | \(.upgradable.version // "-") | \(.latest.version)\(if .isDiscontinued then " ⚠️ abandonné" else "" end)\(if .isCurrentAffectedByAdvisory then " 🔒 faille" else "" end) |")
+              end
+          ' "$RUNNER_TEMP/outdated.json" > "$RUNNER_TEMP/table.md"
+          cat "$RUNNER_TEMP/table.md"
+
+      - name: 📬 Update issue
+        run: |
+          ISSUE_NUMBER=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label "$ISSUE_LABEL" \
+            --json number --jq '.[0].number // empty')
+
+          if [ ! -s "$RUNNER_TEMP/table.md" ]; then
+            echo "✅ Toutes les dépendances sont à jour"
+            if [ -n "$ISSUE_NUMBER" ]; then
+              gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --comment "Toutes les dépendances sont à jour."
+            fi
+            exit 0
+          fi
+
+          {
+            echo "Dépendances du \`pubspec.yaml\` en retard, d'après \`flutter pub outdated\`."
+            echo
+            echo "- **Compatible** : la plus haute version permise par la contrainte du pubspec, \`flutter pub upgrade\` y mène."
+            echo "- **Dernière** : la plus récente publiée ; si elle dépasse la contrainte, c'est une version majeure à"
+            echo "  monter à la main (\`flutter pub upgrade --major-versions <package>\`), après lecture du changelog."
+            echo
+            cat "$RUNNER_TEMP/table.md"
+            echo
+            echo "_Issue tenue à jour par le workflow \`check_outdated_dependencies.yml\`._"
+          } > "$RUNNER_TEMP/body.md"
+
+          if [ -z "$ISSUE_NUMBER" ]; then
+            gh label create "$ISSUE_LABEL" --repo "$GITHUB_REPOSITORY" --color 0366d6 \
+              --description "Dépendances en retard, suivies par un workflow" 2> /dev/null || true
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --label "$ISSUE_LABEL" \
+              --assignee "$GITHUB_REPOSITORY_OWNER" --body-file "$RUNNER_TEMP/body.md"
+            exit 0
+          fi
+
+          # Comparaison sans les espaces, que GitHub peut normaliser dans le corps stocké.
+          CURRENT_BODY=$(gh issue view "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq .body | tr -d '[:space:]')
+          NEW_BODY=$(tr -d '[:space:]' < "$RUNNER_TEMP/body.md")
+          if [ "$CURRENT_BODY" = "$NEW_BODY" ]; then
+            echo "ℹ️ Liste inchangée depuis le dernier passage"
+            exit 0
+          fi
+
+          gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "La liste des dépendances en retard a changé."

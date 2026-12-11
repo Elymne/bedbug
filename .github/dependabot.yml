@@ -1,12 +1,13 @@
-# Dependabot vérifie chaque semaine les dépendances, et propose une PR quand l'une d'elles est en retard ou touchée par
-# une faille connue. Titres Conventional Commits (`chore(deps): …`), acceptés par la CI et ignorés par release-please.
+# Dependabot propose une PR quand une dépendance est touchée par une faille connue, et chaque semaine pour les actions
+# des workflows en retard. Titres Conventional Commits (`chore(deps): …`), acceptés par la CI et ignorés par release-please.
 #
 # Les PR de sécurité, ouvertes dès qu'une faille est publiée sans attendre le lundi, demandent d'activer les
 # « Dependabot security updates » dans les réglages du dépôt (Settings → Code security).
 version: 2
 updates:
-  # Packages Dart et Flutter du pubspec. Les mises à jour mineures et correctives arrivent groupées en une seule PR ;
-  # chaque version majeure, qui peut casser l'API, a sa propre PR.
+  # Packages Dart et Flutter du pubspec : aucune PR de mise à jour (`open-pull-requests-limit: 0`), les versions en
+  # retard sont signalées par une issue (workflow `check_outdated_dependencies.yml`) et montées à la main. Seuls les
+  # correctifs de sécurité ouvrent une PR, une seule pour toutes les failles.
   - package-ecosystem: pub
     directory: /
     schedule:
@@ -14,15 +15,15 @@ updates:
       day: monday
       time: "08:00"
       timezone: Europe/Paris
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 0
     commit-message:
       prefix: chore
       include: scope
     groups:
-      pub-minor-and-patch:
-        update-types:
-          - minor
-          - patch
+      pub-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   # Les actions des workflows sont épinglées par SHA de commit, pour qu'un tag déplacé chez un tiers ne puisse pas
   # injecter du code qui lirait les secrets : Dependabot met ces SHA à jour.
@@ -38,5 +39,10 @@ updates:
       include: scope
     groups:
       github-actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      github-actions-security:
+        applies-to: security-updates
         patterns:
           - "*"
